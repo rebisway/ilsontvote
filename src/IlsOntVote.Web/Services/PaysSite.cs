@@ -178,7 +178,8 @@ public sealed class PaysSite(DapperContext db)
                 { MaxAge = TimeSpan.FromDays(365), SameSite = SameSiteMode.Lax, Secure = req.IsHttps, HttpOnly = true, IsEssential = true });
                 var autres = req.Query.Where(q => q.Key != "hl").Select(q => $"{Uri.EscapeDataString(q.Key)}={Uri.EscapeDataString(q.Value.ToString())}");
                 var rq = string.Join('&', autres);
-                var cible = (req.PathBase + req.Path).Value + (rq.Length > 0 ? "?" + rq : "");
+                // Chemin ENCODÉ : l'en-tête Location refuse tout caractère non ASCII (erreur 500 sur les noms comme « …ø… »).
+                var cible = (req.PathBase + req.Path).ToUriComponent() + (rq.Length > 0 ? "?" + rq : "");
                 ctx.Response.Redirect(cible);
                 return;
             }

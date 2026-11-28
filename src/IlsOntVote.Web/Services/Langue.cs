@@ -150,7 +150,8 @@ public sealed class Langue(IHttpContextAccessor accessor, Traductions? traductio
             { MaxAge = TimeSpan.FromDays(365), SameSite = SameSiteMode.Lax, Secure = req.IsHttps, HttpOnly = true, IsEssential = true });
             var autresDi = req.Query.Where(q => q.Key != "hl").Select(q => $"{Uri.EscapeDataString(q.Key)}={Uri.EscapeDataString(q.Value.ToString())}");
             var qDi = string.Join('&', autresDi);
-            ctx.Response.Redirect((chemin.Value ?? "/") + (qDi.Length > 0 ? "?" + qDi : ""));
+            // L'en-tête Location n'accepte que l'ASCII : chemin ENCODÉ. Un nom d'élu non ASCII dans l'adresse (« …ø… ») provoquait une erreur 500.
+            ctx.Response.Redirect(chemin.ToUriComponent() + (qDi.Length > 0 ? "?" + qDi : ""));
             return Task.FromResult(true);
         }
         if (hl is "fr" or "en")
@@ -159,7 +160,7 @@ public sealed class Langue(IHttpContextAccessor accessor, Traductions? traductio
             { MaxAge = TimeSpan.FromDays(365), SameSite = SameSiteMode.Lax, Secure = req.IsHttps, HttpOnly = true, IsEssential = true });
             var autres = req.Query.Where(q => q.Key != "hl").Select(q => $"{Uri.EscapeDataString(q.Key)}={Uri.EscapeDataString(q.Value.ToString())}");
             var q = string.Join('&', autres);
-            var cible = (hl == "en" ? "/en" + (chemin == "/" ? "" : chemin.Value) : chemin.Value) + (q.Length > 0 ? "?" + q : "");
+            var cible = (hl == "en" ? "/en" + (chemin == "/" ? "" : chemin.ToUriComponent()) : chemin.ToUriComponent()) + (q.Length > 0 ? "?" + q : "");
             ctx.Response.Redirect(cible.Length == 0 ? "/en" : cible);
             return Task.FromResult(true);
         }
@@ -168,7 +169,7 @@ public sealed class Langue(IHttpContextAccessor accessor, Traductions? traductio
         // Pas de choix mémorisé : on suit la langue du navigateur (la réponse dépend donc de Accept-Language).
         ctx.Response.Headers.Vary = "Accept-Language";
         if (!PrefereAnglais(req.Headers.AcceptLanguage.ToString())) return Task.FromResult(false);
-        ctx.Response.Redirect("/en" + (chemin == "/" ? "" : chemin.Value) + req.QueryString.Value);
+        ctx.Response.Redirect("/en" + (chemin == "/" ? "" : chemin.ToUriComponent()) + req.QueryString.ToUriComponent());
         return Task.FromResult(true);
     }
 
