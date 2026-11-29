@@ -41,6 +41,7 @@
         <option value="vote" selected="@(Model.TriEffectif == "vote")">@L.T("trier-dernier-vote")</option>
         <option value="titre" selected="@(Model.TriEffectif == "titre")">@L.T("trier-titre")</option>
         <option value="statut" selected="@(Model.TriEffectif == "statut")">@L.T("trier-statut")</option>
+        <option value="adoption" selected="@(Model.TriEffectif == "adoption")">@L.T("trier-adoption")</option>
         <option value="promulgation" selected="@(Model.TriEffectif == "promulgation")">@L.T("trier-promulgation")</option>
         <option value="jo" selected="@(Model.TriEffectif == "jo")">@L.T("trier-parution-au-jo")</option>
         <option value="amendements" selected="@(Model.TriEffectif == "amendements")">@L.T("trier-amendements")</option>
@@ -84,6 +85,8 @@ else
                     <th scope="col" class="col-statut" aria-sort="@(Model.TriEffectif == "statut" ? (Model.Decroissant ? "descending" : "ascending") : Model.TriEffectif == "amendements" ? (Model.Decroissant ? "descending" : "ascending") : "none")">
                         <a class="tri @(Model.TriEffectif == "statut" ? "actif" : "")" href="@Model.Lien("statut", Model.TriEffectif == "statut" ? !Model.Decroissant : false)">@L.T("statut")@(Model.TriEffectif == "statut" ? (Model.Decroissant ? " ▼" : " ▲") : "")</a>
                         <span class="note-source">/</span>
+                        <a class="tri @(Model.TriEffectif == "adoption" ? "actif" : "")" href="@Model.Lien("adoption", Model.TriEffectif == "adoption" ? !Model.Decroissant : true)" title="@L.T("trier-adoption")">@L.T("adoption-court")@(Model.TriEffectif == "adoption" ? (Model.Decroissant ? " ▼" : " ▲") : "")</a>
+                        <span class="note-source">/</span>
                         <a class="tri @(Model.TriEffectif == "amendements" ? "actif" : "")" href="@Model.Lien("amendements", Model.TriEffectif == "amendements" ? !Model.Decroissant : true)" title="@L.T("trier-par-nombre-d-amendements-deposes")">@L.T("amend")@(Model.TriEffectif == "amendements" ? (Model.Decroissant ? " ▼" : " ▲") : "")</a>
                     </th>
                     @Model.Th("promulgation", L.T("promulgation"), "col-date")
@@ -107,6 +110,11 @@ else
                         @if (t.Adopte493)
                         {
                             <span class="tag-ch ch-493" title="@L.T("au-moins-une-lecture-de-ce")" tabindex="0">49.3</span>
+                        }
+                        @* Voté par les deux assemblées sans promulgation : depuis quand il attend. *@
+                        @if (t.Statut.Famille == IlsOntVote.Web.Models.FamilleStatut.DeuxAssemblees && new[] { t.DateAdoptionAn, t.DateAdoptionSenat }.Max() is { } adopte)
+                        {
+                            <div class="amdts">@L.Tf("loi-adoptee-le", adopte.ToString("d MMM yyyy", fr))</div>
                         }
                         @if (t.NbAmendements is { } na)
                         {

@@ -35,7 +35,7 @@ public class LoisModel(ITexteRepository textes, Langue langue, Themes themes) : 
     protected override string TriDefaut => "vote";
     protected override IReadOnlyCollection<string> ClesTri { get; } = [.. TexteRepository.ClesTri];
     // Dates et compteurs : le premier clic doit montrer le plus récent / le plus grand d'abord.
-    protected override bool DecroissantInitial(string cle) => cle is "vote" or "promulgation" or "jo" or "scrutins" or "amendements";
+    protected override bool DecroissantInitial(string cle) => cle is "vote" or "adoption" or "promulgation" or "jo" or "scrutins" or "amendements";
 
     protected override IEnumerable<(string Nom, string? Valeur)> Filtres =>
         [("q", Recherche), ("statut", Statut), ("chambre", Chambre), ("du", Du), ("au", Au), ("theme", themes.Valider(Theme))];

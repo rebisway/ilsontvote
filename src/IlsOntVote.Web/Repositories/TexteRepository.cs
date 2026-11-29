@@ -79,7 +79,11 @@ public sealed class TexteRepository(DapperContext db) : ITexteRepository
         (COALESCE(bool_or(s.chambre = 'AN' AND s.sort LIKE 'adopt%'), false)
          OR EXISTS (SELECT 1 FROM texte_etapes e WHERE e.texte_id = t.id AND e.chambre = 'AN' AND e.resultat ILIKE ANY (ARRAY['adopt%', 'modifi%', 'consid%']))) AS adopte_an,
         (COALESCE(bool_or(s.chambre = 'SENAT' AND s.sort LIKE 'adopt%'), false)
-         OR EXISTS (SELECT 1 FROM texte_etapes e WHERE e.texte_id = t.id AND e.chambre = 'SENAT' AND e.resultat ILIKE 'adopt%')) AS adopte_senat
+         OR EXISTS (SELECT 1 FROM texte_etapes e WHERE e.texte_id = t.id AND e.chambre = 'SENAT' AND e.resultat ILIKE 'adopt%')) AS adopte_senat,
+        -- Dernière adoption (les deux assemblées confondues) : sert au tri « adoption ».
+        GREATEST(max(s.date_scrutin) FILTER (WHERE s.sort LIKE 'adopt%'),
+                 (SELECT max(e.date_acte) FROM texte_etapes e WHERE e.texte_id = t.id
+                   AND (e.resultat ILIKE 'adopt%' OR (e.chambre = 'AN' AND e.resultat ILIKE ANY (ARRAY['modifi%', 'consid%']))))) AS date_adoption
         """;
 
     // Colonnes lourdes, calculées après pagination pour les lignes de la page (c = ligne de la page). MÊMES définitions que dans Agregat (qui reste utilisé quand on trie par
@@ -118,6 +122,7 @@ public sealed class TexteRepository(DapperContext db) : ITexteRepository
         ["scrutins"] = "nb_scrutins",
         ["amendements"] = "nb_amendements",
         ["statut"] = "statut_rang",
+        ["adoption"] = "date_adoption",
     };
 
     public static IEnumerable<string> ClesTri => Tris.Keys;
@@ -225,7 +230,7 @@ public sealed class TexteRepository(DapperContext db) : ITexteRepository
 
         var colonne = Tris.GetValueOrDefault(tri, "dernier_vote");
         // Seul le tri par nombre d'amendements a besoin de l'agrégat complet pour TOUS les textes ; sinon agrégat léger + colonnes lourdes pour la page seulement.
-        var lourd = colonne == "nb_amendements";
+        var lourd = colonne == "nb_amendements";   // « date_adoption » n'existe que dans l'agrégat léger
         var agregat = lourd ? Agregat : AgregatLeger;
         var sens = decroissant ? "DESC" : "ASC";
 
