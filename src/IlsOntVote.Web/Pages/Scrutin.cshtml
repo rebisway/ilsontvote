@@ -86,7 +86,11 @@
 </header>
 @if (s.TitreTraduitAuto(L))
 {
-    @if (s.Chambre.StartsWith("IT"))
+    @if (L.Code == "de" && s.TitreDeAuto)
+    {
+        <p class="note-source">@Doute.Html(NiveauDoute.Calcule, L.T("trad-auto-court"), L.T("trad-auto-info-de")) @L.T("trad-titre-original") <span>@s.OriginalAllemand</span></p>
+    }
+    else if (s.Chambre.StartsWith("IT"))
     {
         <p class="note-source">@Doute.Html(NiveauDoute.Calcule, L.T("trad-auto-court"), L.T("trad-auto-info-it")) @L.T("trad-titre-original") <span lang="it">@s.Titre</span></p>
     }

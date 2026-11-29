@@ -35,7 +35,7 @@ public sealed class ScrutinRepository(DapperContext db, PaysSite site, Langue la
 
     internal const string Colonnes =
         """
-        id, chambre, legislature, numero, date_scrutin, titre, titre_en, titre_en_auto, titre_fr_auto, titre_fr, titre_de, titre_it, sort, type_vote, sur_ensemble,
+        id, chambre, legislature, numero, date_scrutin, titre, titre_en, titre_en_auto, titre_fr_auto, titre_fr, titre_de, titre_de_auto, titre_it, sort, type_vote, sur_ensemble,
         nb_votants, nb_pour, nb_contre, nb_abstentions, nb_non_votants, featured_title,
         nominatif_incomplet, nb_votes_manquants, note,
         type_vote_libelle, type_majorite, suffrages_exprimes, suffrages_requis, dossier_ref, document_ref, themes, confiance

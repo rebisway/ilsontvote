@@ -41,6 +41,14 @@ en italien) ; les traductions vont dans `titre_en` et `titre_fr`, signalées « 
 L'allemand affiche la version anglaise. Modèles : dossiers voisins du modèle fr-en (ou `ILSONVOTE_MODELE_TRADUCTION_IT_EN` / `_IT_FR`).
 **Après une mise à jour, relancer `deploy/setup-traduction.sh`** pour les télécharger.
 
+## Vers l'allemand (fr, en, it -> de)
+
+Modèles `opus-mt-fr-de`, `opus-mt-en-de`, `opus-mt-it-de`. Sources : titres français de l'Assemblée et du Sénat (votes sur l'ensemble), titres anglais
+(Royaume-Uni, États-Unis, Irlande, Canada, votes européens sans titre officiel), titres italiens. Résultat dans `scrutins.titre_de` avec
+`titre_de_auto` (signalé, titre d'origine affiché) ; un titre allemand officiel (Suisse, votes principaux européens) n'est jamais remplacé. Mémoire :
+`traductions_titres_de`. La première passe traite au plus 20 000 titres par langue d'origine, la suite aux passages suivants. Les titres de lois
+(`/lois`) ne sont pas traduits en allemand.
+
 ## Installation sur la VM (une fois)
 
 ```bash

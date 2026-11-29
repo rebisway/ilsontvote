@@ -668,7 +668,7 @@ public sealed class ImportRepository(string connectionString)
         return (await conn.QueryAsync<string>(
             """
             SELECT DISTINCT dossier_ref FROM scrutins
-             WHERE chambre = 'UE' AND sur_ensemble AND dossier_ref IS NOT NULL AND (titre_de IS NULL OR titre_it IS NULL)
+             WHERE chambre = 'UE' AND sur_ensemble AND dossier_ref IS NOT NULL AND (titre_de IS NULL OR titre_de_auto OR titre_it IS NULL)   -- une traduction cède la place au titre officiel
             """)).ToList();
     }
 
@@ -678,9 +678,60 @@ public sealed class ImportRepository(string connectionString)
         await using var conn = new NpgsqlConnection(connectionString);
         return await conn.ExecuteAsync(
             """
-            UPDATE scrutins SET titre_de = COALESCE(@de, titre_de), titre_it = COALESCE(@it, titre_it)
+            UPDATE scrutins SET titre_de = COALESCE(@de, titre_de), titre_de_auto = titre_de_auto AND @de::text IS NULL, titre_it = COALESCE(@it, titre_it)
              WHERE chambre = 'UE' AND sur_ensemble AND dossier_ref = @reference
             """, new { reference, de, it });
+    }
+
+    /// <summary>
+    /// Votes à titrer en allemand par traduction, avec le titre D'ORIGINE et sa langue : français (Assemblée et Sénat, votes sur l'ensemble comme
+    /// pour l'anglais), anglais (Royaume-Uni, États-Unis, Irlande, Canada, Parlement européen), italien. La Suisse et les votes principaux européens
+    /// ont des titres allemands officiels : un titre officiel n'est jamais remplacé.
+    /// </summary>
+    private const string SourcesAllemand =
+        """
+        SELECT id,
+               CASE WHEN chambre IN ('AN', 'SENAT') THEN 'fr' WHEN chambre IN ('ITCAMERA', 'ITSENATE') THEN 'it' ELSE 'en' END AS langue,
+               CASE WHEN chambre IN ('AN', 'SENAT', 'ITCAMERA', 'ITSENATE') THEN titre ELSE COALESCE(titre_en, titre) END AS original
+          FROM scrutins
+         WHERE (titre_de IS NULL OR titre_de_auto)
+           AND ((chambre IN ('AN', 'SENAT') AND sur_ensemble)
+                OR chambre IN ('ITCAMERA', 'ITSENATE', 'COMMONS', 'LORDS', 'USHOUSE', 'USSENATE', 'IEDAIL', 'IESEANAD', 'CACOMMONS', 'CASENATE', 'UE'))
+        """;
+
+    /// <summary>Titres d'une langue d'origine pas encore dans la mémoire des traductions vers l'allemand (distincts : un titre n'est traduit qu'une fois).</summary>
+    public async Task<IReadOnlyList<string>> LireTitresATraduireDeAsync(string langue, int limite)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        return (await conn.QueryAsync<string>(
+            $"""
+             SELECT DISTINCT x.original FROM ({SourcesAllemand}) x
+              WHERE x.langue = @langue AND NOT EXISTS (SELECT 1 FROM traductions_titres_de tr WHERE tr.original = x.original AND tr.langue = x.langue)
+              ORDER BY x.original LIMIT @limite
+             """, new { langue, limite }, commandTimeout: 120)).ToList();
+    }
+
+    /// <summary>Enregistre des traductions vers l'allemand (clé : titre d'origine + sa langue).</summary>
+    public async Task EcrireTraductionsDeAsync(IEnumerable<(string Original, string De)> traductions, string langue, string modele)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.ExecuteAsync(
+            """
+            INSERT INTO traductions_titres_de (original, langue, texte, modele) VALUES (@Original, @langue, @De, @modele)
+            ON CONFLICT (original, langue) DO UPDATE SET texte = EXCLUDED.texte, modele = EXCLUDED.modele, traduit_le = now()
+            """, traductions.Select(t => new { t.Original, t.De, langue, modele }));
+    }
+
+    /// <summary>Applique la mémoire aux votes sans titre allemand (ou dont la traduction ne correspond plus au titre d'origine), en la marquant automatique.</summary>
+    public async Task<int> AppliquerTraductionsDeAsync()
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        return await conn.ExecuteAsync(
+            $"""
+             UPDATE scrutins s SET titre_de = tr.texte, titre_de_auto = true
+               FROM ({SourcesAllemand}) x JOIN traductions_titres_de tr ON tr.original = x.original AND tr.langue = x.langue
+              WHERE s.id = x.id AND s.titre_de IS DISTINCT FROM tr.texte
+             """, commandTimeout: 300);
     }
 
     /// <summary>Titres anglais d'origine (HowTheyVote) des votes UE déjà importés : rattrapage de la colonne titre_en.</summary>

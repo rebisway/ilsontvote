@@ -6,7 +6,7 @@ Pourquoi un script séparé : l'importeur (C#) lui passe un fichier JSON Lines e
 base ici, aucun appel réseau pendant la traduction (tout tourne sur le processeur de la machine). Le site marque ces titres
 « traduction automatique » : ils ne remplacent jamais le titre officiel français.
 
-Usage : traduire_titres.py MODELE_DIR ENTREE.jsonl SORTIE.jsonl [fr-en | en-fr | it-en | it-fr]
+Usage : traduire_titres.py MODELE_DIR ENTREE.jsonl SORTIE.jsonl [fr-en | en-fr | it-en | it-fr | fr-de | en-de | it-de]
   fr-en (défaut) — ENTREE : {"id": "...", "fr": "Projet de loi relatif à ..."}   SORTIE : {"id": "...", "en": "Bill on ..."}
   en-fr          — ENTREE : {"id": "...", "en": "Programme for ..."}              SORTIE : {"id": "...", "fr": "Programme pour ..."}
   (votes du Parlement européen sans titre français officiel ; le modèle est opus-mt-en-fr)
@@ -72,7 +72,7 @@ def main(modele_dir: str, entree: str, sortie: str, sens: str = "fr-en") -> int:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] not in ("fr-en", "en-fr", "it-en", "it-fr")):
+    if len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] not in ("fr-en", "en-fr", "it-en", "it-fr", "fr-de", "en-de", "it-de")):
         print(__doc__)
         sys.exit(2)
     sys.exit(main(*sys.argv[1:]))

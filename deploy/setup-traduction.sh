@@ -4,7 +4,7 @@
 #   fr -> en : titres de lois et de votes pour l'interface anglaise ;
 #   en -> fr : titres des votes du Parlement européen sans titre français officiel.
 #   sudo bash deploy/setup-traduction.sh
-# Place nécessaire : ~1,6 Go de disque, ~1 Go de RAM pendant la traduction (processeur seul, aucun service permanent).
+# Place nécessaire : ~2 Go de disque, ~1 Go de RAM pendant la traduction (processeur seul, aucun service permanent).
 # Ensuite, la commande « traductions » de l'importeur (appelée par import-all.sh) traduit chaque nuit les NOUVEAUX titres.
 # Sans cette installation, le site fonctionne : les titres restent en français dans l'interface anglaise.
 set -e
@@ -20,6 +20,10 @@ MODELE_IT_EN=$DIR/opus-mt-it-en
 BASE_IT_EN=https://huggingface.co/gaudi/opus-mt-it-en-ctranslate2/resolve/main
 MODELE_IT_FR=$DIR/opus-mt-it-fr
 BASE_IT_FR=https://huggingface.co/manancode/opus-mt-it-fr-ctranslate2-android/resolve/main
+# Vers l'allemand (titres de votes), mêmes conditions : conversions de tiers des modèles Helsinki-NLP (Apache 2.0).
+DE="fr-de=https://huggingface.co/gaudi/opus-mt-fr-de-ctranslate2/resolve/main
+en-de=https://huggingface.co/gaudi/opus-mt-en-de-ctranslate2/resolve/main
+it-de=https://huggingface.co/manancode/opus-mt-it-de-ctranslate2-android/resolve/main"
 
 [ "$(id -u)" -eq 0 ] || { echo "À lancer en root : sudo bash $0"; exit 1; }
 
@@ -53,6 +57,17 @@ for f in config.json model.bin shared_vocabulary.json source.spm target.spm; do
   fi
 done
 
+for ligne in $DE; do
+  paire=${ligne%%=*}; base=${ligne#*=}; dossier="$DIR/opus-mt-$paire"
+  mkdir -p "$dossier"
+  for f in config.json model.bin shared_vocabulary.json source.spm target.spm; do
+    if [ ! -s "$dossier/$f" ]; then
+      echo "Téléchargement $paire : $f…"
+      curl -fL --retry 5 -o "$dossier/$f" "$base/$f"
+    fi
+  done
+done
+
 # Lisible par www-data (qui lance l'import).
 chown -R root:root "$DIR"; chmod -R a+rX "$DIR"
 
@@ -72,4 +87,7 @@ essai "$MODELE" "Projet de loi relatif à la protection des enfants"
 essai "$MODELE_EN_FR" "Programme for agile and rapid defence innovation"
 essai "$MODELE_IT_EN" "Delega al Governo in materia di revisione del sistema degli incentivi alle imprese"
 essai "$MODELE_IT_FR" "Delega al Governo in materia di revisione del sistema degli incentivi alle imprese"
+essai "$DIR/opus-mt-fr-de" "Projet de loi relatif à la protection des enfants"
+essai "$DIR/opus-mt-en-de" "Programme for agile and rapid defence innovation"
+essai "$DIR/opus-mt-it-de" "Delega al Governo in materia di revisione del sistema degli incentivi alle imprese"
 echo "Traduction installée dans $DIR. Elle sera utilisée par l'import nocturne."
