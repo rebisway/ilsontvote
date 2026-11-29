@@ -114,7 +114,7 @@ else
             {
                 <tr>
                     <td class="nowrap col-date" data-label="@L.T("date")">@s.DateScrutin.ToString("d MMM yyyy", c)</td>
-                    <td class="col-titre"><a href="@L.Lien("/scrutin/" + s.Id)" title="@s.InfobulleTitre(L)">@s.TitreLangue(L.Anglais)</a>@if (s.TitreTraduitAuto(L.Anglais)) { <abbr title="@s.InfobulleTitre(L)"> ⚙</abbr> }</td>
+                    <td class="col-titre"><a href="@L.Lien("/scrutin/" + s.Id)" title="@s.InfobulleTitre(L)">@s.TitreLangue(L)</a>@if (s.TitreTraduitAuto(L)) { <abbr title="@s.InfobulleTitre(L)"> ⚙</abbr> }</td>
                     <td data-label="@L.T("anom-chambre")">@L.ChambreCourt(s.Chambre)</td>
                     <td class="num" data-label="@L.T("anom-noms-manquants")">
                         @if (s.NominatifIncomplet) { @s.NbVotesManquants.ToString("N0", c) } else { <abbr title="@L.T("anom-liste-complete")">—</abbr> }

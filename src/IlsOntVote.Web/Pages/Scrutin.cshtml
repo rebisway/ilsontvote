@@ -11,7 +11,7 @@
         : s.Adopte
         ? L.Tf("scrutin-desc-adopte", s.NbPour, s.NbContre, s.NbAbstentions, s.DateScrutin.ToString("d MMMM yyyy", L.Culture), L.Chambre(s.Chambre))
         : L.Tf("scrutin-desc-rejete", s.NbPour, s.NbContre, s.NbAbstentions, s.DateScrutin.ToString("d MMMM yyyy", L.Culture), L.Chambre(s.Chambre));
-    var titre = s.TitreLangue(L.Anglais);
+    var titre = s.TitreLangue(L);
     ViewData["Title"] = titre.Length > 60 ? titre[..60] + "…" : titre;
     var fr = L.Culture;
     ViewData["Fil"] = new List<(string, string)> { (L.T("accueil"), L.Lien("/")), (L.T("votes-nominaux"), L.Lien("/textes")), (Titres.Court(titre, 110), L.Lien("/scrutin/" + s.Id)) };
@@ -63,11 +63,11 @@
     <nav class="voisins" aria-label="@L.T("scrutin-precedent-et-suivant")">
         @if (Model.Voisins.Precedent is { } prec)
         {
-            <a rel="prev" href="@L.Lien("/scrutin/" + prec.Id)" title="@prec.DateScrutin.ToString("d MMM yyyy", fr) — @Titres.Court(prec.TitreLangue(L.Anglais), 120)">← @L.T("precedent-fcf3")</a>
+            <a rel="prev" href="@L.Lien("/scrutin/" + prec.Id)" title="@prec.DateScrutin.ToString("d MMM yyyy", fr) — @Titres.Court(prec.TitreLangue(L), 120)">← @L.T("precedent-fcf3")</a>
         }
         @if (Model.Voisins.Suivant is { } suiv)
         {
-            <a rel="next" href="@L.Lien("/scrutin/" + suiv.Id)" title="@suiv.DateScrutin.ToString("d MMM yyyy", fr) — @Titres.Court(suiv.TitreLangue(L.Anglais), 120)">@L.T("suivant-78a0") →</a>
+            <a rel="next" href="@L.Lien("/scrutin/" + suiv.Id)" title="@suiv.DateScrutin.ToString("d MMM yyyy", fr) — @Titres.Court(suiv.TitreLangue(L), 120)">@L.T("suivant-78a0") →</a>
         }
     </nav>
 </div>
@@ -83,9 +83,13 @@
 <p class="resume-vote">@phrase</p>
 <partial name="_OrdreNom" />
 </header>
-@if (s.TitreTraduitAuto(L.Anglais))
+@if (s.TitreTraduitAuto(L))
 {
-    @if (L.Anglais)
+    @if (s.Chambre.StartsWith("IT"))
+    {
+        <p class="note-source">@Doute.Html(NiveauDoute.Calcule, L.T("trad-auto-court"), L.T("trad-auto-info-it")) @L.T("trad-titre-original") <span lang="it">@s.Titre</span></p>
+    }
+    else if (L.Anglais)
     {
         <p class="note-source">@Doute.Html(NiveauDoute.Calcule, L.T("trad-auto-court"), L.T("trad-auto-info-fr")) @L.T("trad-titre-officiel") <span lang="fr">@s.TitreAffiche</span></p>
     }

@@ -291,7 +291,17 @@ async Task<int> TraduireTitresAsync()
     var enFr = Disponible(modeleEnFr);
     if (!frEn) Console.WriteLine($"  fr -> en non configuré (modèle absent : {modeleFrEn}) : ignoré. Voir docs/TRADUCTION.md.");
     if (!enFr) Console.WriteLine($"  en -> fr non configuré (modèle absent : {modeleEnFr}) : ignoré. Voir docs/TRADUCTION.md.");
-    if (!frEn && !enFr) return 0;
+    // Italien vers anglais et français : modèles rangés à côté du modèle fr-en (variables facultatives pour les placer ailleurs).
+    var dossierModeles = Path.GetDirectoryName(Path.GetFullPath(modeleFrEn))!;
+    var italiens = new[] { "en", "fr" }.Select(langue => (Langue: langue,
+        Modele: Environment.GetEnvironmentVariable($"ILSONVOTE_MODELE_TRADUCTION_IT_{langue.ToUpperInvariant()}") ?? Path.Combine(dossierModeles, $"opus-mt-it-{langue}"))).ToList();
+    foreach (var (langue, modele) in italiens.Where(x => !Disponible(x.Modele)))
+        Console.WriteLine($"  it -> {langue} non configuré (modèle absent : {modele}) : ignoré. Voir docs/TRADUCTION.md.");
+    // Mémoire réappliquée même sans modèle : les nouveaux votes d'un titre déjà traduit le reprennent.
+    var repris = await repo.AppliquerTraductionsItAsync();
+    if (repris > 0) Console.WriteLine($"  {repris} titres italiens repris depuis la mémoire.");
+    italiens = italiens.Where(x => Disponible(x.Modele)).ToList();
+    if (!frEn && !enFr && italiens.Count == 0) return 0;
 
     var runId = await repo.DemarrerAsync("TRADUCTIONS");
     try
@@ -323,6 +333,17 @@ async Task<int> TraduireTitresAsync()
                 Console.WriteLine($"  {resultats.Count} titres traduits (en -> fr), {n} votes mis à jour.");
                 messages.Add($"{resultats.Count} en->fr"); total += n;
             }
+        }
+        foreach (var (langue, modele) in italiens)
+        {
+            var titres = await repo.LireTitresItaliensATraduireAsync(langue, limite);
+            Console.WriteLine($"  it -> {langue} : {titres.Count} titres italiens à traduire.");
+            if (titres.Count == 0) continue;
+            var resultats = await LancerScriptTraductionAsync(modele, "it-" + langue, titres);
+            await repo.EcrireTraductionsItAsync(resultats, langue, "opus-mt-it-" + langue);
+            var n = await repo.AppliquerTraductionsItAsync();
+            Console.WriteLine($"  {resultats.Count} titres traduits (it -> {langue}), {n} votes mis à jour.");
+            messages.Add($"{resultats.Count} it->{langue}"); total += n;
         }
         await repo.TerminerAsync(runId, true, total, 0, messages.Count == 0 ? "rien à traduire" : string.Join(", ", messages));
         return 0;

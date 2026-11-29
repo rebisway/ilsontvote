@@ -34,6 +34,13 @@ aussi, avec le modèle `opus-mt-en-fr` :
 - Signalé : `scrutins.titre_fr_auto`, étiquette « traduction automatique » et titre anglais d'origine (infobulle et note sous le titre).
 - Variable : `ILSONVOTE_MODELE_TRADUCTION_EN_FR` (défaut `/opt/ilsontvote-traduction/opus-mt-en-fr` en production).
 
+## Titres italiens (it -> en et it -> fr)
+
+Votes de la Chambre et du Sénat d'Italie, traduits avec `opus-mt-it-en` et `opus-mt-it-fr`. L'original italien reste dans `scrutins.titre` (affiché
+en italien) ; les traductions vont dans `titre_en` et `titre_fr`, signalées « traduction automatique » avec l'original. Mémoire : `traductions_titres_it`.
+L'allemand affiche la version anglaise. Modèles : dossiers voisins du modèle fr-en (ou `ILSONVOTE_MODELE_TRADUCTION_IT_EN` / `_IT_FR`).
+**Après une mise à jour, relancer `deploy/setup-traduction.sh`** pour les télécharger.
+
 ## Installation sur la VM (une fois)
 
 ```bash

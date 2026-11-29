@@ -514,7 +514,7 @@ public sealed class ImportRepository(string connectionString)
                  WHERE t.titre_en IS NULL
                    AND (EXISTS (SELECT 1 FROM scrutins s WHERE s.texte_id = t.id) OR EXISTS (SELECT 1 FROM texte_etapes e WHERE e.texte_id = t.id))
                 UNION
-                SELECT s.titre FROM scrutins s WHERE s.titre_en IS NULL AND s.chambre <> 'UE' AND s.sur_ensemble
+                SELECT s.titre FROM scrutins s WHERE s.titre_en IS NULL AND s.chambre IN ('AN', 'SENAT') AND s.sur_ensemble   -- titres FRANÇAIS seulement (modèle fr-en)
             ) x
             WHERE NOT EXISTS (SELECT 1 FROM traductions_titres tr WHERE tr.fr = x.fr)
             ORDER BY x.fr LIMIT @limite
@@ -541,7 +541,7 @@ public sealed class ImportRepository(string connectionString)
         n += await conn.ExecuteAsync(
             """
             UPDATE scrutins s SET titre_en = tr.en, titre_en_auto = true FROM traductions_titres tr
-             WHERE tr.fr = s.titre AND s.titre_en IS NULL AND s.chambre <> 'UE';
+             WHERE tr.fr = s.titre AND s.titre_en IS NULL AND s.chambre IN ('AN', 'SENAT');
             """, transaction: tx);
         await tx.CommitAsync();
         return n;
@@ -587,6 +587,50 @@ public sealed class ImportRepository(string connectionString)
             UPDATE scrutins s SET titre = tr.fr, titre_fr_auto = true FROM traductions_titres_fr tr
              WHERE s.chambre = 'UE' AND s.titre_en IS NOT NULL AND s.titre = s.titre_en AND tr.en = s.titre_en
             """);
+    }
+
+    /// <summary>
+    /// Titres ITALIENS (Chambre et Sénat d'Italie) pas encore dans la mémoire des traductions vers <paramref name="langue"/> (« en » ou « fr »).
+    /// Le titre original reste dans <c>titre</c> : les traductions vont dans <c>titre_en</c> / <c>titre_fr</c>.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> LireTitresItaliensATraduireAsync(string langue, int limite)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        return (await conn.QueryAsync<string>(
+            """
+            SELECT DISTINCT s.titre FROM scrutins s
+             WHERE s.chambre IN ('ITCAMERA', 'ITSENATE')
+               AND NOT EXISTS (SELECT 1 FROM traductions_titres_it tr WHERE tr.it = s.titre AND tr.langue = @langue)
+             ORDER BY s.titre LIMIT @limite
+            """, new { langue, limite })).ToList();
+    }
+
+    /// <summary>Enregistre des traductions de titres italiens dans la mémoire (clé : titre italien + langue).</summary>
+    public async Task EcrireTraductionsItAsync(IEnumerable<(string It, string Texte)> traductions, string langue, string modele)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.ExecuteAsync(
+            """
+            INSERT INTO traductions_titres_it (it, langue, texte, modele) VALUES (@It, @langue, @Texte, @modele)
+            ON CONFLICT (it, langue) DO UPDATE SET texte = EXCLUDED.texte, modele = EXCLUDED.modele, traduit_le = now()
+            """, traductions.Select(t => new { t.It, t.Texte, langue, modele }));
+    }
+
+    /// <summary>Applique la mémoire aux votes italiens qui n'ont pas encore la traduction (nouveaux votes d'un titre déjà connu compris).</summary>
+    public async Task<int> AppliquerTraductionsItAsync()
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        var n = await conn.ExecuteAsync(
+            """
+            UPDATE scrutins s SET titre_en = tr.texte, titre_en_auto = true FROM traductions_titres_it tr
+             WHERE s.chambre IN ('ITCAMERA', 'ITSENATE') AND tr.it = s.titre AND tr.langue = 'en' AND s.titre_en IS DISTINCT FROM tr.texte
+            """);
+        n += await conn.ExecuteAsync(
+            """
+            UPDATE scrutins s SET titre_fr = tr.texte FROM traductions_titres_it tr
+             WHERE s.chambre IN ('ITCAMERA', 'ITSENATE') AND tr.it = s.titre AND tr.langue = 'fr' AND s.titre_fr IS DISTINCT FROM tr.texte
+            """);
+        return n;
     }
 
     /// <summary>Titres anglais d'origine (HowTheyVote) des votes UE déjà importés : rattrapage de la colonne titre_en.</summary>

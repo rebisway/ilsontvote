@@ -56,7 +56,7 @@ public sealed class ApercuImage
 
         // Titre : 3 lignes au plus (2 pour les croissants, plus hauts), centré, dans la bande centrale.
         var y = 156f;
-        foreach (var ligne in Couper(s.TitreLangue(langue.Anglais), 38, Bande, vue.FaceAFace ? 2 : 3, _gras))
+        foreach (var ligne in Couper(s.TitreLangue(langue), 38, Bande, vue.FaceAFace ? 2 : 3, _gras))
         {
             TexteCentre(c, ligne, y, 38, Encre, _gras);
             y += 46;

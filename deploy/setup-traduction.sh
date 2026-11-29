@@ -4,7 +4,7 @@
 #   fr -> en : titres de lois et de votes pour l'interface anglaise ;
 #   en -> fr : titres des votes du Parlement européen sans titre français officiel.
 #   sudo bash deploy/setup-traduction.sh
-# Place nécessaire : ~1,2 Go de disque, ~1 Go de RAM pendant la traduction (processeur seul, aucun service permanent).
+# Place nécessaire : ~1,6 Go de disque, ~1 Go de RAM pendant la traduction (processeur seul, aucun service permanent).
 # Ensuite, la commande « traductions » de l'importeur (appelée par import-all.sh) traduit chaque nuit les NOUVEAUX titres.
 # Sans cette installation, le site fonctionne : les titres restent en français dans l'interface anglaise.
 set -e
@@ -15,6 +15,11 @@ MODELE=$DIR/opus-mt-fr-en
 BASE=https://huggingface.co/gaudi/opus-mt-fr-en-ctranslate2/resolve/main
 MODELE_EN_FR=$DIR/opus-mt-en-fr
 BASE_EN_FR=https://huggingface.co/manancode/opus-mt-en-fr-ctranslate2-android/resolve/main
+# Italien -> anglais et français (titres des votes italiens). Conversions CTranslate2 de tiers des modèles Helsinki-NLP (Apache 2.0).
+MODELE_IT_EN=$DIR/opus-mt-it-en
+BASE_IT_EN=https://huggingface.co/gaudi/opus-mt-it-en-ctranslate2/resolve/main
+MODELE_IT_FR=$DIR/opus-mt-it-fr
+BASE_IT_FR=https://huggingface.co/manancode/opus-mt-it-fr-ctranslate2-android/resolve/main
 
 [ "$(id -u)" -eq 0 ] || { echo "À lancer en root : sudo bash $0"; exit 1; }
 
@@ -22,7 +27,7 @@ BASE_EN_FR=https://huggingface.co/manancode/opus-mt-en-fr-ctranslate2-android/re
 # (« ensurepip is not available »). On teste donc ensurepip, qui est ce dont on a vraiment besoin.
 python3 -c "import ensurepip" >/dev/null 2>&1 || apt-get install -y python3-venv
 
-mkdir -p "$MODELE" "$MODELE_EN_FR"
+mkdir -p "$MODELE" "$MODELE_EN_FR" "$MODELE_IT_EN" "$MODELE_IT_FR"
 # Environnement incomplet d'un essai précédent (sans pip) : on le refait.
 [ -x "$DIR/venv/bin/pip" ] || rm -rf "$DIR/venv"
 [ -x "$DIR/venv/bin/python" ] || python3 -m venv "$DIR/venv"
@@ -37,6 +42,14 @@ for f in config.json model.bin shared_vocabulary.json source.spm target.spm; do
   if [ ! -s "$MODELE_EN_FR/$f" ]; then
     echo "Téléchargement en-fr : $f…"
     curl -fL --retry 5 -o "$MODELE_EN_FR/$f" "$BASE_EN_FR/$f"
+  fi
+  if [ ! -s "$MODELE_IT_EN/$f" ]; then
+    echo "Téléchargement it-en : $f…"
+    curl -fL --retry 5 -o "$MODELE_IT_EN/$f" "$BASE_IT_EN/$f"
+  fi
+  if [ ! -s "$MODELE_IT_FR/$f" ]; then
+    echo "Téléchargement it-fr : $f…"
+    curl -fL --retry 5 -o "$MODELE_IT_FR/$f" "$BASE_IT_FR/$f"
   fi
 done
 
@@ -57,4 +70,6 @@ PY
 }
 essai "$MODELE" "Projet de loi relatif à la protection des enfants"
 essai "$MODELE_EN_FR" "Programme for agile and rapid defence innovation"
+essai "$MODELE_IT_EN" "Delega al Governo in materia di revisione del sistema degli incentivi alle imprese"
+essai "$MODELE_IT_FR" "Delega al Governo in materia di revisione del sistema degli incentivi alle imprese"
 echo "Traduction installée dans $DIR. Elle sera utilisée par l'import nocturne."

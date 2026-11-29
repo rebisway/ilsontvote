@@ -253,7 +253,7 @@ public sealed class ItalySenateSource : IDisposable
         var scrutin = new ScrutinRow(
             id, Chambres.ItSenate, v.Legislature, Numero(v), v.Date, titre, "roll call", sort, v.DdlUri, v.Titre.Equals(LibelleVoteFinal, StringComparison.OrdinalIgnoreCase),
             v.Votanti, v.Favorevoli, v.Contrari, v.Astenuti, 0, null, manquants, string.Join(" ", notes),
-            v.Tipo.Length > 0 ? v.Tipo : null, "Threshold published by the Senate (its basis is not documented in the data)", v.Votanti, v.Maggioranza, titre);   // le champ « maggioranza » n'est pas toujours la moitié des votants (39 pour 129 votants constaté) : présenté tel que publié, sans interprétation
+            v.Tipo.Length > 0 ? v.Tipo : null, "Threshold published by the Senate (its basis is not documented in the data)", v.Votanti, v.Maggioranza);   // le champ « maggioranza » n'est pas toujours la moitié des votants (39 pour 129 votants constaté) : présenté tel que publié, sans interprétation
         return new ScrutinAvecVotes(scrutin, lignes);
     }
 

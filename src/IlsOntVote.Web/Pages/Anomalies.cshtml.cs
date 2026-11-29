@@ -29,7 +29,7 @@ public class AnomaliesModel(IQualiteRepository qualite, PaysSite pays, Langue la
     [
         new(langue.T("date"), s => s.DateScrutin),
         new(langue.T("anom-chambre"), s => langue.Chambre(s.Chambre)),
-        new(langue.T("anom-vote"), s => s.TitreLangue(langue.Anglais)),
+        new(langue.T("anom-vote"), s => s.TitreLangue(langue)),
         new(langue.T("anom-incomplet"), s => s.NominatifIncomplet ? langue.T("anom-oui") : langue.T("anom-non")),
         new(langue.T("anom-noms-manquants"), s => s.NominatifIncomplet ? s.NbVotesManquants : null),
         new(langue.T("anom-sans-resultat"), s => s.Sort is null ? langue.T("anom-oui") : langue.T("anom-non")),

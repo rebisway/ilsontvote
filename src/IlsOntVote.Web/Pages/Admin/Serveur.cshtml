@@ -16,6 +16,8 @@ else
 {
     <div class="chiffres">
         <div><b>@ServeurModel.Taille(Model.TailleBase)</b><span>taille de la base</span></div>
+        @* Premier volume relevé = celui du site. Les données PostgreSQL peuvent être sur un autre disque (voir la note plus bas). *@
+        @if (Model.Volumes.Count > 0) { var d = Model.Volumes[0]; <div title="Volume @d.Racine (celui du site)"><b>@ServeurModel.Taille(d.Libre)</b><span>libres sur le disque du site, sur @ServeurModel.Taille(d.Total)</span></div> }
         <div><b>@Model.Connexions</b><span>connexion@(Model.Connexions > 1 ? "s" : "") ouverte@(Model.Connexions > 1 ? "s" : "") à cette base</span></div>
         @* Ubuntu renvoie « 17.7 (Ubuntu 17.7-0ubuntu0.25.04.1) » : seul le numéro est affiché, la chaîne complète est en infobulle. *@
         <div title="@Model.Version"><b>@(Model.Version.Split(' ')[0])</b><span>version de PostgreSQL</span></div>

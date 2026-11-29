@@ -6,7 +6,7 @@ Pourquoi un script séparé : l'importeur (C#) lui passe un fichier JSON Lines e
 base ici, aucun appel réseau pendant la traduction (tout tourne sur le processeur de la machine). Le site marque ces titres
 « traduction automatique » : ils ne remplacent jamais le titre officiel français.
 
-Usage : traduire_titres.py MODELE_DIR ENTREE.jsonl SORTIE.jsonl [fr-en | en-fr]
+Usage : traduire_titres.py MODELE_DIR ENTREE.jsonl SORTIE.jsonl [fr-en | en-fr | it-en | it-fr]
   fr-en (défaut) — ENTREE : {"id": "...", "fr": "Projet de loi relatif à ..."}   SORTIE : {"id": "...", "en": "Bill on ..."}
   en-fr          — ENTREE : {"id": "...", "en": "Programme for ..."}              SORTIE : {"id": "...", "fr": "Programme pour ..."}
   (votes du Parlement européen sans titre français officiel ; le modèle est opus-mt-en-fr)
@@ -23,6 +23,7 @@ import sentencepiece as spm
 
 TAILLE_LOT = 32          # titres traduits ensemble (compromis vitesse / mémoire)
 LONGUEUR_MAX = 400       # un titre plus long est tronqué par le modèle : on l'envoie en entier mais on borne la sortie
+ENTREE_MAX = 500         # jetons en entrée (limite des modèles : 512)
 FAISCEAU = 4             # recherche en faisceau : meilleure qualité qu'un choix glouton, pour un coût raisonnable
 
 
@@ -57,10 +58,13 @@ def main(modele_dir: str, entree: str, sortie: str, sens: str = "fr-en") -> int:
         for debut in range(0, len(lignes), TAILLE_LOT):
             lot = lignes[debut:debut + TAILLE_LOT]
             jetons = [source.encode(x[langue_src], out_type=str) + ["</s>"] for x in lot]
+            # Les modèles OPUS-MT n'acceptent que 512 jetons : un titre démesuré est coupé, et la coupure signalée par « … ».
+            coupes = [len(j) > ENTREE_MAX for j in jetons]
+            jetons = [j[:ENTREE_MAX - 1] + ["</s>"] if c else j for j, c in zip(jetons, coupes)]
             resultats = traducteur.translate_batch(jetons, beam_size=FAISCEAU, max_decoding_length=LONGUEUR_MAX)
-            for x, r in zip(lot, resultats):
-                texte = cible.decode(r.hypotheses[0]).strip()
-                if langue_dst == "en":
+            for x, r, coupe in zip(lot, resultats, coupes):
+                texte = cible.decode(r.hypotheses[0]).strip() + (" …" if coupe else "")
+                if sens == "fr-en":
                     texte = normaliser(texte)   # uniformisation « Bill » : propre à l'anglais
                 out.write(json.dumps({"id": x["id"], langue_dst: texte}, ensure_ascii=False) + chr(10))
             print(f"  {min(debut + TAILLE_LOT, len(lignes))}/{len(lignes)} titres traduits", flush=True)
@@ -68,7 +72,7 @@ def main(modele_dir: str, entree: str, sortie: str, sens: str = "fr-en") -> int:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] not in ("fr-en", "en-fr")):
+    if len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] not in ("fr-en", "en-fr", "it-en", "it-fr")):
         print(__doc__)
         sys.exit(2)
     sys.exit(main(*sys.argv[1:]))
