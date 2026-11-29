@@ -633,6 +633,23 @@ public sealed class ImportRepository(string connectionString)
         return n;
     }
 
+    /// <summary>
+    /// Titres OFFICIELS allemands ou italiens de votes suisses déjà en base (<paramref name="langue"/> : « de » ou « it »), désignés par la chambre et le
+    /// numéro du vote. Ne réécrit que ce qui change.
+    /// </summary>
+    public async Task<int> MettreTitresChAsync(string chambre, string langue, IReadOnlyList<(long Numero, string Titre)> titres)
+    {
+        if (titres.Count == 0) return 0;
+        var colonne = langue == "de" ? "titre_de" : "titre_it";   // liste fermée : jamais un nom de colonne venu d'ailleurs
+        await using var conn = new NpgsqlConnection(connectionString);
+        // Une seule requête pour des milliers de titres : les deux tableaux sont dépliés en parallèle par unnest.
+        return await conn.ExecuteAsync(
+            $"""
+             UPDATE scrutins s SET {colonne} = t.titre FROM unnest(@numeros, @textes) AS t(numero, titre)
+              WHERE s.chambre = @chambre AND s.numero = t.numero AND s.{colonne} IS DISTINCT FROM t.titre
+             """, new { chambre, numeros = titres.Select(x => (int)x.Numero).ToArray(), textes = titres.Select(x => x.Titre).ToArray() }, commandTimeout: 120);
+    }
+
     /// <summary>Titres anglais d'origine (HowTheyVote) des votes UE déjà importés : rattrapage de la colonne titre_en.</summary>
     public async Task<int> MettreTitresEnUeAsync(IEnumerable<(string Id, string Titre)> titres)
     {

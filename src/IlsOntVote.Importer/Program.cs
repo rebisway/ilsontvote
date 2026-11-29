@@ -815,6 +815,32 @@ async Task<int> ImporterSuisseAsync()
         foreach (var ch in new[] { Chambres.ChNr, Chambres.ChSr }) dejaTous[ch] = (await repo.LireScrutinsAsync(ch)).Item1.ToHashSet();
         int nbScrutins = 0; long nbVotes = 0;
 
+        // Titres officiels en allemand et en italien. « --titres » : ne fait que cela (rattrapage, sans relire les bulletins).
+        var nbTitres = 0;
+        async Task TitresAsync(int leg)
+        {
+            static List<(long, string)> Titres(IEnumerable<VoteCh> votes) =>
+                votes.Select(v => (v.Id, Titre: SwitzerlandSource.Titre(v))).Where(x => x.Titre is not null).Select(x => (x.Id, x.Titre!)).ToList();
+            foreach (var langue in new[] { "de", "it" })
+            {
+                var n = await repo.MettreTitresChAsync(Chambres.ChNr, langue, Titres(await source.LireVotesAsync(leg, langue.ToUpperInvariant())));
+                if (config["Parlament:ApiKey"] is { Length: > 0 } cleApi)
+                {
+                    source.UtiliserCle(cleApi);
+                    var (d, f) = await source.BornesLegislatureAsync(leg);
+                    n += await repo.MettreTitresChAsync(Chambres.ChSr, langue, Titres(await source.LireVotesCsAsync(leg, d, f, langue)));
+                }
+                Console.WriteLine($"  Législature {leg} : {n} titre(s) officiel(s) « {langue} » mis à jour.");
+                nbTitres += n;
+            }
+        }
+        if (argv.Contains("--titres"))
+        {
+            foreach (var leg in legislatures) await TitresAsync(leg);
+            await repo.TerminerAsync(runId, true, nbTitres, 0, "titres officiels de et it");
+            return 0;
+        }
+
         foreach (var leg in legislatures)
         {
             var votes = await source.LireVotesAsync(leg);
@@ -941,6 +967,7 @@ async Task<int> ImporterSuisseAsync()
             }
         }
         Console.WriteLine($"  {nbScrutins} votes, {nbVotes:N0} bulletins exprimés.");
+        foreach (var leg in legislatures) await TitresAsync(leg);
         await repo.TerminerAsync(runId, true, nbScrutins, nbVotes, null);
         return 0;
     }

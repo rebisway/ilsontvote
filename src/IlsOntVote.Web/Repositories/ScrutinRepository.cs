@@ -35,7 +35,7 @@ public sealed class ScrutinRepository(DapperContext db, PaysSite site, Langue la
 
     internal const string Colonnes =
         """
-        id, chambre, legislature, numero, date_scrutin, titre, titre_en, titre_en_auto, titre_fr_auto, titre_fr, sort, type_vote, sur_ensemble,
+        id, chambre, legislature, numero, date_scrutin, titre, titre_en, titre_en_auto, titre_fr_auto, titre_fr, titre_de, titre_it, sort, type_vote, sur_ensemble,
         nb_votants, nb_pour, nb_contre, nb_abstentions, nb_non_votants, featured_title,
         nominatif_incomplet, nb_votes_manquants, note,
         type_vote_libelle, type_majorite, suffrages_exprimes, suffrages_requis, dossier_ref, themes, confiance
@@ -166,7 +166,8 @@ public sealed class ScrutinRepository(DapperContext db, PaysSite site, Langue la
               AND chambre = ANY(@visibles)   -- seulement les chambres du site courant (voir Visibles)
               AND (NOT @ensemble OR sur_ensemble)
               AND NOT (nominatif_incomplet AND @ensemble AND chambre <> 'COMMONS')   -- Communes : incomplets conservés (alerte sur la fiche)
-              AND (recherche_norm(titre) ILIKE ALL (@mots) OR recherche_norm(titre_en) ILIKE ALL (@mots))   -- aussi dans le titre anglais ; tirets = espaces
+              AND (recherche_norm(titre) ILIKE ALL (@mots) OR recherche_norm(titre_en) ILIKE ALL (@mots)   -- aussi dans les titres des autres langues ; tirets = espaces
+                   OR recherche_norm(titre_fr) ILIKE ALL (@mots) OR recherche_norm(titre_de) ILIKE ALL (@mots) OR recherche_norm(titre_it) ILIKE ALL (@mots))
               -- Période : bornes incluses ; `date_scrutin` est une date (sans heure).
               AND (@du::date IS NULL OR date_scrutin >= @du::date)
               AND (@au::date IS NULL OR date_scrutin <= @au::date)

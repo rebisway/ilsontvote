@@ -88,9 +88,9 @@ public sealed class SwitzerlandSource : IDisposable
     }
 
     /// <summary>Tous les votes d'une législature (les deux conseils mêlés).</summary>
-    public async Task<IReadOnlyList<VoteCh>> LireVotesAsync(int legislature)
+    public async Task<IReadOnlyList<VoteCh>> LireVotesAsync(int legislature, string langue = "FR")
     {
-        var lignes = await LireToutAsync($"Vote?$filter=IdLegislativePeriod%20eq%20{legislature}%20and%20Language%20eq%20%27FR%27");
+        var lignes = await LireToutAsync($"Vote?$filter=IdLegislativePeriod%20eq%20{legislature}%20and%20Language%20eq%20%27{langue}%27");
         var liste = new List<VoteCh>();
         foreach (var l in lignes) if (ConvertirVote(l) is { } v) liste.Add(v);
         return liste;
@@ -229,6 +229,14 @@ public sealed class SwitzerlandSource : IDisposable
         return new GroupeRow(IdGroupe(conseil, legislature, code), IdChambre(conseil), legislature, SigleUsuel(code), nom.Length > 0 ? nom : "Sans groupe", c, ordre);
     }
 
+    /// <summary>Titre d'un vote (affaire — projet (objet)) dans la langue des champs reçus ; null si la source ne donne ni affaire ni projet.</summary>
+    public static string? Titre(VoteCh v)
+    {
+        var titre = v.Affaire.Length > 0 ? (v.Projet.Length > 0 && v.Projet != v.Affaire ? $"{v.Affaire} — {v.Projet}" : v.Affaire) : v.Projet;
+        if (titre.Length == 0) return null;
+        return v.Objet.Length > 0 ? $"{titre} ({v.Objet})" : titre;
+    }
+
     /// <summary>
     /// Convertit un vote et ses bulletins. TOTAUX ET RÉSULTAT CALCULÉS (la source n'en donne aucun) : « adopté » si les oui l'emportent sur les non, rien d'indiqué à égalité. Les absents (codes 5 et 6) ne sont pas
     /// stockés. Un conseiller sans fiche dans l'annuaire est compté dans la note et ignoré.
@@ -252,12 +260,11 @@ public sealed class SwitzerlandSource : IDisposable
             : "The source gives no totals or result: they are calculated by this site from the individual ballots.");
         if (inconnus.Count > 0 && lignes.Count < oui + non + abst) notes.Add($"{oui + non + abst - lignes.Count} councillor(s) who voted have no entry in the members directory and are not shown as dots.");
         var sort = oui > non ? "adopté" : non > oui ? "rejeté" : null;
-        var titre = v.Affaire.Length > 0 ? (v.Projet.Length > 0 && v.Projet != v.Affaire ? $"{v.Affaire} — {v.Projet}" : v.Affaire) : v.Projet.Length > 0 ? v.Projet : $"Vote {v.Id}";
-        if (v.Objet.Length > 0) titre += $" ({v.Objet})";
+        var titre = Titre(v) ?? $"Vote {v.Id}";
         var scrutin = new ScrutinRow(
             id, IdChambre(conseil), v.Legislature, (int)v.Id, v.Date, titre, "roll call", sort, v.AffaireNumero.Length > 0 ? LienAffaire(v.AffaireNumero) : null, EstVoteSurEnsemble(v.Objet),
             oui + non + abst, oui, non, abst, presidents, null, 0, string.Join(" ", notes),
-            v.Objet.Length > 0 ? v.Objet : null, "Simple majority of the votes cast (calculated)", oui + non, null, titre);
+            v.Objet.Length > 0 ? v.Objet : null, "Simple majority of the votes cast (calculated)", oui + non, null);
         return new ScrutinAvecVotes(scrutin, lignes);
     }
 
@@ -345,12 +352,12 @@ public sealed class SwitzerlandSource : IDisposable
     }
 
     /// <summary>Votes du Conseil des États dans une période : toutes les pages (1 000 par page, ordre chronologique), filtrées sur la date locale.</summary>
-    public async Task<IReadOnlyList<VoteCh>> LireVotesCsAsync(int legislature, DateOnly du, DateOnly au)
+    public async Task<IReadOnlyList<VoteCh>> LireVotesCsAsync(int legislature, DateOnly du, DateOnly au, string langue = "fr")
     {
         var liste = new List<VoteCh>();
         for (var page = 0; ; page++)
         {
-            using var doc = await ApiAsync($"votes-cs?size=1000&page={page}&lang=fr");
+            using var doc = await ApiAsync($"votes-cs?size=1000&page={page}&lang={langue}");
             var racine = doc.RootElement;
             foreach (var l in racine.GetProperty("content").EnumerateArray())
             {

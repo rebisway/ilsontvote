@@ -155,12 +155,18 @@ public sealed class Scrutin
     /// hors du français quand il existe, sinon le titre français (rien n'est inventé).
     /// </summary>
     public string TitreLangue(Langue l) =>
-        SourceItalienne ? (Traduction(l) is { } t ? Majuscule(t.Trim()) : TitreAffiche)
+        TitreOfficiel(l) is { } o ? Majuscule(o.Trim())
+        : SourceItalienne ? (Traduction(l) is { } t ? Majuscule(t.Trim()) : TitreAffiche)
         : l.Anglais && !string.IsNullOrWhiteSpace(TitreEn) ? Majuscule(TitreEn.Trim()) : TitreAffiche;
+    /// <summary>Titre OFFICIEL allemand de la source (Suisse) ; null ailleurs.</summary>
+    public string? TitreDe { get; set; }
+    /// <summary>Titre OFFICIEL italien de la source (Suisse) ; null ailleurs.</summary>
+    public string? TitreIt { get; set; }
+    private string? TitreOfficiel(Langue l) => (l.Code switch { "de" => TitreDe, "it" => TitreIt, _ => null }) is { Length: > 0 } t ? t : null;
     private string? Traduction(Langue l) => (l.Code switch { "it" => null, "fr" => TitreFr, _ => TitreEn }) is { Length: > 0 } t ? t : null;
     /// <summary>Vrai quand le titre affiché est une traduction automatique (à signaler au lecteur).</summary>
     public bool TitreTraduitAuto(Langue l) =>
-        SourceItalienne ? Traduction(l) is not null : !string.IsNullOrWhiteSpace(TitreEn) && (l.Anglais ? TitreEnAuto : TitreFrAuto);
+        TitreOfficiel(l) is null && (SourceItalienne ? Traduction(l) is not null : !string.IsNullOrWhiteSpace(TitreEn) && (l.Anglais ? TitreEnAuto : TitreFrAuto));
     /// <summary>Infobulle d'un titre traduit automatiquement : le titre d'origine ; null sinon (attribut omis).</summary>
     public string? InfobulleTitre(Langue l) => !TitreTraduitAuto(l) ? null
         : SourceItalienne ? l.T("infobulle-titre-original") + Titre
@@ -329,12 +335,18 @@ public sealed class LigneVote
     /// hors du français quand il existe, sinon le titre français (rien n'est inventé).
     /// </summary>
     public string TitreLangue(Langue l) =>
-        SourceItalienne ? (Traduction(l) is { } t ? Majuscule(t.Trim()) : TitreAffiche)
+        TitreOfficiel(l) is { } o ? Majuscule(o.Trim())
+        : SourceItalienne ? (Traduction(l) is { } t ? Majuscule(t.Trim()) : TitreAffiche)
         : l.Anglais && !string.IsNullOrWhiteSpace(TitreEn) ? Majuscule(TitreEn.Trim()) : TitreAffiche;
+    /// <summary>Titre OFFICIEL allemand de la source (Suisse) ; null ailleurs.</summary>
+    public string? TitreDe { get; set; }
+    /// <summary>Titre OFFICIEL italien de la source (Suisse) ; null ailleurs.</summary>
+    public string? TitreIt { get; set; }
+    private string? TitreOfficiel(Langue l) => (l.Code switch { "de" => TitreDe, "it" => TitreIt, _ => null }) is { Length: > 0 } t ? t : null;
     private string? Traduction(Langue l) => (l.Code switch { "it" => null, "fr" => TitreFr, _ => TitreEn }) is { Length: > 0 } t ? t : null;
     /// <summary>Vrai quand le titre affiché est une traduction automatique (à signaler au lecteur).</summary>
     public bool TitreTraduitAuto(Langue l) =>
-        SourceItalienne ? Traduction(l) is not null : !string.IsNullOrWhiteSpace(TitreEn) && (l.Anglais ? TitreEnAuto : TitreFrAuto);
+        TitreOfficiel(l) is null && (SourceItalienne ? Traduction(l) is not null : !string.IsNullOrWhiteSpace(TitreEn) && (l.Anglais ? TitreEnAuto : TitreFrAuto));
     /// <summary>Infobulle d'un titre traduit automatiquement : le titre d'origine ; null sinon (attribut omis).</summary>
     public string? InfobulleTitre(Langue l) => !TitreTraduitAuto(l) ? null
         : SourceItalienne ? l.T("infobulle-titre-original") + Titre
