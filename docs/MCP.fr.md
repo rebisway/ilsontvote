@@ -24,6 +24,8 @@ Ajouter `https://www.ilsontvote.org/mcp` comme serveur MCP HTTP distant dans tou
 | `import_status` | Dernière exécution et dernier succès de chaque import (sans détail d'erreur) |
 | `data_quality` | Lacunes connues par chambre (dernier vote, décomptes incomplets, mandats, groupes) |
 
+Un appel invalide (outil ou paramètre inconnu, type ou valeur incorrects) reçoit un résultat `isError` avec la raison.
+
 ## Sources et licences
 
 Les réponses de `search`, `get_document`, `vote_positions` et `member_history` portent un bloc `sources` pour les données

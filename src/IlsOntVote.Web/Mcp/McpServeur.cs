@@ -61,7 +61,9 @@ public static class McpServeur
             })
             // Sans état : aucune session à conserver entre deux requêtes (redémarrages et cache sans effet).
             .WithHttpTransport(o => o.Stateless = true)
-            .WithTools<McpOutils>();
+            .WithTools<McpOutils>()
+            // Demandes invalides refusées sans erreur au journal.
+            .WithRequestFilters(f => f.AddCallToolFilter(ControleAppels.Filtre));
     }
 }
 
