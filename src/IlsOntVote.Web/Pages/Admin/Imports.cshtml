@@ -25,10 +25,18 @@
               else if (!vivant) { <text>plus de passage depuis plus de 3 min : timer arrêté ?</text> }
               else { <text>réveillé chaque minute par systemd</text> }</span>
     </div>
-    <div><b>@(passage is { } dp ? "il y a " + ImportAffichage.Duree(dp) : "—")</b><span>dernier passage</span></div>
-    <div><b>@(Model.TacheEnCours is { } tc ? tc.Libelle : "aucun")</b><span>@(Model.TacheEnCours is { } tc2 ? "depuis " + ImportAffichage.Date(tc2.Debut) : "import en cours")</span></div>
+    <div><b class="texte">@(passage is { } dp ? "il y a " + ImportAffichage.Duree(dp) : "—")</b><span>dernier passage</span></div>
+    <div>
+        @if (Model.TacheEnCours is { } tc)
+        {
+            <b><span class="badge b-attente">En cours</span></b>
+            <b class="texte">@tc.Libelle</b>
+            <span>depuis @ImportAffichage.Date(tc.Debut)</span>
+        }
+        else { <b class="texte">aucun</b> <span>import en cours</span> }
+    </div>
     <div><b>@Model.DemandesEnAttente</b><span>demande@(Model.DemandesEnAttente > 1 ? "s" : "") manuelle@(Model.DemandesEnAttente > 1 ? "s" : "") en attente</span></div>
-    <div><b>@(Model.ProchainCreneau is { } pc ? ImportAffichage.Date(pc.Quand) : "—")</b><span>@(Model.ProchainCreneau is { } pc2 ? "prochain créneau : " + pc2.Libelle : "prochain créneau (aucun actif)")</span></div>
+    <div><b class="texte">@(Model.ProchainCreneau is { } pc ? ImportAffichage.Date(pc.Quand) : "—")</b><span>@(Model.ProchainCreneau is { } pc2 ? "prochain créneau : " + pc2.Libelle : "prochain créneau (aucun actif)")</span></div>
 </div>
 
 <div class="barre-liste">
@@ -167,3 +175,17 @@ else
     </div>
 }
 <p><a href="/Admin/ImportsJournal">Journal complet des exécutions (filtres, tri, export) →</a></p>
+
+@* Actualisation toutes les 30 s (adresse sans « handler » : jamais de renvoi d'un formulaire). Suspendue pendant une saisie, pour ne pas perdre un
+   fichier choisi ou un créneau en cours de réglage, et quand l'onglet est masqué. *@
+<script>
+    (function () {
+        var saisie = false;
+        document.addEventListener("change", function (e) { if (e.target.closest("form")) saisie = true; });
+        setInterval(function () {
+            var actif = document.activeElement;
+            if (saisie || document.hidden || (actif && /^(INPUT|SELECT|TEXTAREA)$/.test(actif.tagName))) return;
+            location.replace(location.pathname + location.search);
+        }, 30000);
+    })();
+</script>

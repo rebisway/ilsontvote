@@ -295,7 +295,10 @@ table.groupes td.col-barre { text-align: left; }
 .chiffres { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; margin: 10px 0; }
 .chiffres div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; display: flex; flex-direction: column; }
 .chiffres b { font-size: 1.2rem; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.chiffres span { color: var(--ink-soft); font-size: 0.78rem; line-height: 1.3; }
+/* Valeur textuelle (nom de tâche, date) : bien plus petite qu'un nombre. */
+.chiffres b.texte { font-size: 0.92rem; line-height: 1.3; letter-spacing: 0; }
+/* :not(.badge) : sans cela le texte blanc d'une pastille devenait gris sur gris, donc invisible. */
+.chiffres span:not(.badge) { color: var(--ink-soft); font-size: 0.78rem; line-height: 1.3; }
 .liste-simple { margin: 0; padding-left: 1.2rem; color: var(--ink-soft); }
 
 /* Séparateur vertical d'une barre de puces. Sélecteur à deux classes : la règle « .separateur » de la page Soutenir (marges de 44/28 px,
