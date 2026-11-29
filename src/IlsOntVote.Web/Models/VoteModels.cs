@@ -6,6 +6,12 @@ namespace IlsOntVote.Web.Models;
 /// <summary>Les chambres couvertes et leurs libellés. Le code « AN » / « SENAT » est celui stocké en base.</summary>
 public static class Chambres
 {
+    /// <summary>
+    /// Clé de traduction d'un résultat absent. Parlement européen : HowTheyVote le publie parfois après les voix et l'import revérifie ces votes à
+    /// chaque passage (« en attente ») ; pour les autres sources, « non publié ».
+    /// </summary>
+    public static string CleResultatAbsent(string? chambre) => chambre == "UE" ? "resultat-en-attente" : "resultat-inconnu";
+
     public const string AN = "AN";
     public const string Senat = "SENAT";
     public const string UE = "UE";

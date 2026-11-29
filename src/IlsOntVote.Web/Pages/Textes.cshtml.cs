@@ -60,7 +60,7 @@ public class TextesModel(IScrutinRepository scrutins, Langue langue, PaysSite si
         new("Titre", s => s.TitreAffiche),
         new("Thèmes (estimés par mots-clés du titre)", s => string.Join(", ", s.Themes)),
         new("Type de vote", s => s.TypeVoteLibelle),
-        new("Résultat", s => s.Adopte ? "adopté" : "rejeté"),
+        new("Résultat", s => s.Sort is null ? (s.Chambre == "UE" ? "en attente" : "non publié") : s.Adopte ? "adopté" : "rejeté"),
         new("Votants", s => s.NbVotants),
         new("Suffrages exprimés", s => s.SuffragesExprimes),
         new("Majorité requise", s => s.SuffragesRequis),

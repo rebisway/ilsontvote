@@ -71,7 +71,7 @@ else
                 <tr>
                     <td class="nowrap" data-label="@L.T("date")">@d.DateScrutin.ToString("d MMM yyyy", fr)</td>
                     <td data-label="@L.T("bill-division")"><a href="@L.Lien("/scrutin/" + d.Id)">@(d.BillEtape ?? d.Titre)</a></td>
-                    <td data-label="@L.T("resultat")">@(d.Sort is null ? "—" : d.Sort.StartsWith("adopt") ? L.T("adopte") : L.T("rejete"))</td>
+                    <td data-label="@L.T("resultat")"><partial name="_Resultat" model='(d.Sort, (string?)null)' /></td>
                     <td class="num" data-label="@L.T("pour")">@(d.NbPour?.ToString("N0", fr) ?? "—")</td>
                     <td class="num" data-label="@L.T("contre")">@(d.NbContre?.ToString("N0", fr) ?? "—")</td>
                 </tr>

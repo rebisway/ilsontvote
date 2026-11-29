@@ -6,7 +6,9 @@
     var s = Model.Scrutin;
     ViewData["OgImage"] = L.Lien("/apercu/scrutin/" + s.Id + ".png");
     // Description (méta) : résultat et décomptes, textes en base (un modèle par résultat).
-    ViewData["Description"] = s.Adopte
+    ViewData["Description"] = s.Sort is null
+        ? L.Tf("scrutin-phrase-neutre", s.DateScrutin.ToString("d MMMM yyyy", L.Culture), L.Chambre(s.Chambre), s.NbPour ?? 0, s.NbContre ?? 0, s.NbAbstentions ?? 0)
+        : s.Adopte
         ? L.Tf("scrutin-desc-adopte", s.NbPour, s.NbContre, s.NbAbstentions, s.DateScrutin.ToString("d MMMM yyyy", L.Culture), L.Chambre(s.Chambre))
         : L.Tf("scrutin-desc-rejete", s.NbPour, s.NbContre, s.NbAbstentions, s.DateScrutin.ToString("d MMMM yyyy", L.Culture), L.Chambre(s.Chambre));
     var titre = s.TitreLangue(L.Anglais);
@@ -73,7 +75,7 @@
 <header class="scrutin-tete">
     <p class="meta">
         @L.Chambre(s.Chambre) · @if (s.Chambre is Chambres.IeDail or Chambres.IeSeanad) { <text>@L.T("division") · </text> } else { <text>@(s.Chambre is Chambres.Commons or Chambres.Lords or Chambres.CaCommons ? L.T("division-n") : Chambres.EstNominal(s.Chambre) ? L.T("vote-nominal-n") : L.T("scrutin-n")) @s.Numero · </text> }<time datetime="@s.DateScrutin.ToString("yyyy-MM-dd")">@s.DateScrutin.ToString("d MMMM yyyy", fr)</time>
-        @if (s.Sort is not null) { <text>· </text><span class="sort @(s.Adopte ? "adopte" : "rejete")">@(s.Adopte ? L.T("adopte") : L.T("rejete"))</span> }
+        <text>· </text><partial name="_Resultat" model='(s.Sort, s.Chambre)' />
         @if (s.Confiance) { <span class="tag-493" title="@L.T("confiance-infobulle")" tabindex="0">@L.T("confiance-etiquette")</span> }
     </p>
     <h1>@Titres.Court(titre, 400)</h1>

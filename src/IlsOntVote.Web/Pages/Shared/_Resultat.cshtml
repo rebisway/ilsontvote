@@ -1,0 +1,13 @@
+@model (string? Sort, string? Chambre)
+@* Résultat d'un scrutin (valeur brute « sort » et chambre). Absent : JAMAIS « rejeté ». « En attente » seulement pour les chambres que l'import
+   revérifie jusqu'à obtenir un résultat ; ailleurs « non publié » (rien ne dit qu'il arrivera). *@
+@if (!string.IsNullOrEmpty(Model.Sort))
+{
+    var adopte = Model.Sort.StartsWith("adopt", StringComparison.OrdinalIgnoreCase);
+    <span class="sort @(adopte ? "adopte" : "rejete")">@(adopte ? L.T("adopte") : L.T("rejete"))</span>
+}
+else
+{
+    var cle = IlsOntVote.Web.Models.Chambres.CleResultatAbsent(Model.Chambre);
+    <span class="sort inconnu" title="@L.T(cle + "-aide")" tabindex="0">? @L.T(cle)</span>
+}

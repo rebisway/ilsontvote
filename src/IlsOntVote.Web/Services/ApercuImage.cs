@@ -67,7 +67,8 @@ public sealed class ApercuImage
         var adopte = s.Adopte;
         var segments = new List<(string Texte, SKColor Couleur, SKTypeface Police)>
         {
-            (adopte ? langue.T("apercu-adopte") : langue.T("apercu-rejete"), adopte ? Adopte : Contre, _gras),
+            // Résultat absent : dit en gris, jamais « rejeté ».
+            s.Sort is null ? ("? " + langue.T(Chambres.CleResultatAbsent(s.Chambre)), EncreDouce, _gras) : (adopte ? langue.T("apercu-adopte") : langue.T("apercu-rejete"), adopte ? Adopte : Contre, _gras),
             ("   ", Encre, _normal),
             ($"{s.NbPour?.ToString("N0", fr) ?? "—"} {langue.T("apercu-pour")}", Pour, _gras),
             ("  ", Encre, _normal),

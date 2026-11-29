@@ -122,6 +122,7 @@ a { color: inherit; }
 
 .sort { white-space: nowrap; font-weight: 700; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; }
 .sort.adopte { background: color-mix(in srgb, var(--adopte) 16%, transparent); color: var(--adopte); }
+.sort.inconnu { color: var(--ink-soft); border: 1px dashed var(--ink-soft); }
 .sort.rejete { background: color-mix(in srgb, var(--rejete) 14%, transparent); color: var(--rejete); }
 
 .decompte { list-style: none; display: flex; justify-content: space-between; gap: 6px; margin: 6px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--ink-soft); }

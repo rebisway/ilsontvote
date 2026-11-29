@@ -110,7 +110,7 @@ public sealed class StatistiquesRepository(DapperContext db) : IStatistiquesRepo
             SELECT count(*)::int,
                    count(*) FILTER (WHERE sur_ensemble)::int,
                    count(*) FILTER (WHERE sur_ensemble AND sort LIKE 'adopt%')::int,
-                   count(*) FILTER (WHERE sur_ensemble AND (sort IS NULL OR sort NOT LIKE 'adopt%'))::int
+                   count(*) FILTER (WHERE sur_ensemble AND sort NOT LIKE 'adopt%')::int   -- résultat absent : ni adopté ni rejeté
               FROM scrutins s
              WHERE s.chambre = @chambre{bornesS}{(ensembleSeulement ? " AND s.sur_ensemble" : "")}
             """, p);
@@ -257,7 +257,7 @@ public sealed class StatistiquesRepository(DapperContext db) : IStatistiquesRepo
                        count(*)::int AS scrutins,
                        count(*) FILTER (WHERE s.sur_ensemble)::int AS votes_ensemble,
                        count(*) FILTER (WHERE s.sur_ensemble AND s.sort LIKE 'adopt%')::int AS adoptes,
-                       count(*) FILTER (WHERE s.sur_ensemble AND (s.sort IS NULL OR s.sort NOT LIKE 'adopt%'))::int AS rejetes
+                       count(*) FILTER (WHERE s.sur_ensemble AND s.sort NOT LIKE 'adopt%')::int AS rejetes
                   FROM scrutins s WHERE s.chambre = @chambre GROUP BY 1
             ), p AS (
                 -- Participation de l'année : somme des votants / somme des effectifs de tous ses scrutins (vue précalculée).

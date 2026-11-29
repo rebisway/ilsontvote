@@ -51,7 +51,7 @@
                 <article class="carte">
                     <header>
                         <time datetime="@c.Scrutin.DateScrutin.ToString("yyyy-MM-dd")">@c.Scrutin.DateScrutin.ToString("d MMMM yyyy", fr)</time>
-                        <span class="sort @(c.Scrutin.Adopte ? "adopte" : "rejete")">@(c.Scrutin.Adopte ? L.T("adopte") : L.T("rejete"))</span>
+                        <partial name="_Resultat" model='(c.Scrutin.Sort, c.Scrutin.Chambre)' />
                     </header>
                     <h3><a href="@L.Lien("/scrutin/" + c.Scrutin.Id)" title="@Titres.Info(c.Scrutin.TitreLangue(L.Anglais), c.Scrutin.InfobulleTitre(L))">@Titres.Court(c.Scrutin.TitreLangue(L.Anglais))</a></h3>
 

@@ -771,8 +771,11 @@ public sealed class ImportRepository(string connectionString)
     public async Task<(HashSet<string> Ids, DateOnly? PlusRecent)> LireScrutinsUeAsync()
     {
         await using var conn = new NpgsqlConnection(connectionString);
-        var rows = (await conn.QueryAsync<(string Id, DateTime Date)>("SELECT id, date_scrutin FROM scrutins WHERE chambre = 'UE'")).ToList();
-        return (rows.Select(r => r.Id).ToHashSet(), rows.Count == 0 ? null : DateOnly.FromDateTime(rows.Max(r => r.Date)));
+        // « À relire » : tout vote sans résultat (HowTheyVote le publie parfois après le détail des voix), revérifié à chaque import. Il est écarté des
+        // identifiants « déjà en base » mais compte pour la date du plus récent vote connu.
+        var rows = (await conn.QueryAsync<(string Id, DateTime Date, bool ARelire)>(
+            "SELECT id, date_scrutin, sort IS NULL FROM scrutins WHERE chambre = 'UE'")).ToList();
+        return (rows.Where(r => !r.ARelire).Select(r => r.Id).ToHashSet(), rows.Count == 0 ? null : DateOnly.FromDateTime(rows.Max(r => r.Date)));
     }
 
     /// <summary>Références de procédure (ex. « 2025/0264(CNS) ») des votes principaux UE, pour le rattrapage des titres français.</summary>
