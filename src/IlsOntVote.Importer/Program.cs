@@ -22,7 +22,7 @@ int[] LegislaturesCompletes = [15, 16, 17];
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var argv = args.ToList();
-if (argv.Count == 0 || argv[0] is not ("an" or "senat" or "textes" or "ue" or "stats" or "dossiers" or "traductions" or "export" or "petitions" or "planificateur" or "amendements" or "communes" or "lords" or "us" or "italie" or "irlande" or "canada" or "suisse" or "votations" or "themes" or "bills"))
+if (argv.Count == 0 || argv[0] is not ("an" or "senat" or "textes" or "ue" or "stats" or "dossiers" or "traductions" or "export" or "petitions" or "planificateur" or "amendements" or "communes" or "lords" or "us" or "italie" or "irlande" or "canada" or "suisse" or "votations" or "conseil-constitutionnel" or "themes" or "bills"))
 {
     Console.Error.WriteLine("Usage : IlsOntVote.Importer an [--legislature 17|15,16,17|all] [--scrutins-dir D --amo-dir D]");
     Console.Error.WriteLine("        IlsOntVote.Importer senat [--senateurs-dir D --dosleg-sql F]");
@@ -77,12 +77,57 @@ return argv[0] switch
     "suisse" => await ImporterSuisseAsync(),
     "canada" => Option("--chambre") == "senat" ? await ImporterCanadaSenatAsync() : await ImporterCanadaAsync(),
     "votations" => await ImporterVotationsAsync(),
+    "conseil-constitutionnel" => await ImporterConseilConstitutionnelAsync(),
     "italie" => Option("--chambre") == "senat" ? await ImporterItalieSenatAsync() : await ImporterItalieAsync(),
     "bills" => await ImporterBillsRoyaumeUniAsync(),
     _ => await ImporterTextesAsync(),
 };
 
 // --------------------------------------------------------------------------
+
+/// <summary>
+/// Décisions DC et QPC du Conseil constitutionnel (jeu CONSTIT de la DILA). Les archives déjà téléchargées sont gardées dans <c>data/constit</c> ;
+/// le jeu est relu en entier à chaque passage (quelques secondes), ce qui applique aussi les corrections et les retraits.
+/// </summary>
+async Task<int> ImporterConseilConstitutionnelAsync()
+{
+    Console.WriteLine("=== Conseil constitutionnel (jeu CONSTIT, DILA) ===");
+    var runId = await repo.DemarrerAsync("CONSTIT");
+    try
+    {
+        var dossier = Path.Combine(Directory.GetCurrentDirectory(), "data", "constit");
+        Directory.CreateDirectory(dossier);
+        IReadOnlyList<string> archives;
+        using (var http = Telechargement.CreerClient(TimeSpan.FromMinutes(2)))
+            archives = ConseilConstitutionnelSource.Archives(await http.GetStringAsync(ConseilConstitutionnelSource.Racine));
+        var decisions = new Dictionary<string, DecisionCcRow>();
+        var retirees = new HashSet<string>();
+        foreach (var nom in archives)
+        {
+            var chemin = Path.Combine(dossier, nom);   // nom validé par l'expression de Archives : pas de séparateur possible
+            if (!File.Exists(chemin))
+            {
+                await Telechargement.TelechargerFichierAsync(ConseilConstitutionnelSource.Racine + nom, chemin + ".partiel");
+                File.Move(chemin + ".partiel", chemin, true);
+            }
+            await using var flux = File.OpenRead(chemin);
+            ConseilConstitutionnelSource.Appliquer(flux, decisions, retirees);
+        }
+        // Les archives remplacées par une nouvelle globale ne servent plus.
+        foreach (var vieux in Directory.GetFiles(dossier, "*.tar.gz").Where(f => !archives.Contains(Path.GetFileName(f)))) File.Delete(vieux);
+        if (decisions.Count == 0) throw new InvalidDataException("Aucune décision DC ou QPC lue : format de la source modifié ?");
+        var n = await repo.EcrireDecisionsCcAsync(decisions.Values.ToList(), retirees.ToList());
+        Console.WriteLine($"  {archives.Count} archive(s), {decisions.Count} décisions DC et QPC, {n} écrites ou retirées.");
+        await repo.TerminerAsync(runId, true, n, 0, $"{decisions.Count} décisions");
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine(ex);
+        await repo.TerminerAsync(runId, false, 0, 0, ex.Message);
+        return 1;
+    }
+}
 
 async Task<int> ImporterAnAsync()
 {
@@ -375,6 +420,19 @@ async Task<int> TraduireTitresAsync()
             var n = await repo.AppliquerTraductionsDeAsync();
             Console.WriteLine($"  {resultats.Count} titres traduits ({langue} -> de), {n} votes mis à jour.");
             messages.Add($"{resultats.Count} {langue}->de"); total += n;
+        }
+        // Conseil constitutionnel : objets, lois et solutions, vers l'anglais et l'allemand (aucun modèle direct vers l'italien : le français reste).
+        var modelesCc = new List<(string Langue, string Modele)>();
+        if (frEn) modelesCc.Add(("en", modeleFrEn));
+        modelesCc.AddRange(allemands.Where(x => x.Langue == "fr").Select(x => ("de", x.Modele)));
+        foreach (var (langue, modele) in modelesCc)
+        {
+            var textes = await repo.LireTextesCcATraduireAsync(langue, limite);
+            Console.WriteLine($"  Conseil constitutionnel, fr -> {langue} : {textes.Count} libellés à traduire.");
+            if (textes.Count == 0) continue;
+            var resultats = await LancerScriptTraductionAsync(modele, "fr-" + langue, textes);
+            var n = await repo.EcrireTraductionsCcAsync(resultats, langue, "opus-mt-fr-" + langue);
+            messages.Add($"{n} CC fr->{langue}"); total += n;
         }
         await repo.TerminerAsync(runId, true, total, 0, messages.Count == 0 ? "rien à traduire" : string.Join(", ", messages));
         return 0;

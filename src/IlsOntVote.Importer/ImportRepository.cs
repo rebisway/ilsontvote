@@ -734,6 +734,56 @@ public sealed class ImportRepository(string connectionString)
              """, commandTimeout: 300);
     }
 
+    /// <summary>
+    /// Décisions du Conseil constitutionnel : ajout ou mise à jour des seules lignes qui changent, et retrait de celles que la source a supprimées.
+    /// Retourne le nombre de lignes écrites ou retirées.
+    /// </summary>
+    public async Task<int> EcrireDecisionsCcAsync(IReadOnlyList<DecisionCcRow> decisions, IReadOnlyList<string> retirees)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using var tx = await conn.BeginTransactionAsync();
+        var n = await conn.ExecuteAsync(
+            """
+            INSERT INTO decisions_cc AS d (id, nature, numero, date_decision, titre, solution, url, loi_titre, disposition)
+            VALUES (@Id, @Nature, @Numero, @Date::date, @Titre, @Solution, @Url, @LoiTitre, @Disposition)
+            ON CONFLICT (id) DO UPDATE SET nature = EXCLUDED.nature, numero = EXCLUDED.numero, date_decision = EXCLUDED.date_decision, titre = EXCLUDED.titre,
+                solution = EXCLUDED.solution, url = EXCLUDED.url, loi_titre = EXCLUDED.loi_titre, disposition = EXCLUDED.disposition
+              WHERE (d.nature, d.numero, d.date_decision, d.titre, d.solution, d.url, d.loi_titre, d.disposition)
+                    IS DISTINCT FROM (EXCLUDED.nature, EXCLUDED.numero, EXCLUDED.date_decision, EXCLUDED.titre, EXCLUDED.solution, EXCLUDED.url, EXCLUDED.loi_titre, EXCLUDED.disposition)
+            """,
+            decisions.Select(d => new { d.Id, d.Nature, d.Numero, Date = d.Date.ToDateTime(default), d.Titre, d.Solution, d.Url, d.LoiTitre, d.Disposition }), tx);
+        if (retirees.Count > 0) n += await conn.ExecuteAsync("DELETE FROM decisions_cc WHERE id = ANY(@ids)", new { ids = retirees.ToArray() }, tx);
+        await tx.CommitAsync();
+        return n;
+    }
+
+    /// <summary>
+    /// Libellés français des décisions du Conseil constitutionnel (objet, loi déférée, solution) pas encore traduits vers <paramref name="langue"/>
+    /// (« en » ou « de »). La disposition citée n'est PAS traduite : c'est un extrait mot pour mot.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> LireTextesCcATraduireAsync(string langue, int limite)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        return (await conn.QueryAsync<string>(
+            """
+            SELECT x.t FROM (SELECT titre AS t FROM decisions_cc UNION SELECT loi_titre FROM decisions_cc UNION SELECT solution FROM decisions_cc) x
+             WHERE x.t IS NOT NULL AND NOT EXISTS (SELECT 1 FROM traductions_cc tr WHERE tr.original = x.t AND tr.langue = @langue)
+             ORDER BY x.t LIMIT @limite
+            """, new { langue, limite })).ToList();
+    }
+
+    /// <summary>Enregistre des traductions de libellés du Conseil constitutionnel (clé : texte français + langue).</summary>
+    public async Task<int> EcrireTraductionsCcAsync(IEnumerable<(string Original, string Texte)> traductions, string langue, string modele)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        return await conn.ExecuteAsync(
+            """
+            INSERT INTO traductions_cc (original, langue, texte, modele) VALUES (@Original, @langue, @Texte, @modele)
+            ON CONFLICT (original, langue) DO UPDATE SET texte = EXCLUDED.texte, modele = EXCLUDED.modele, traduit_le = now()
+            """, traductions.Select(t => new { t.Original, t.Texte, langue, modele }));
+    }
+
     /// <summary>Titres anglais d'origine (HowTheyVote) des votes UE déjà importés : rattrapage de la colonne titre_en.</summary>
     public async Task<int> MettreTitresEnUeAsync(IEnumerable<(string Id, string Titre)> titres)
     {

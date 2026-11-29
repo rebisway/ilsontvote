@@ -72,6 +72,7 @@ builder.Services.AddScoped<IVotationRepository, VotationRepository>();
 builder.Services.AddScoped<IPageViewRepository, PageViewRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<IQualiteRepository, QualiteRepository>();
+builder.Services.AddScoped<IDecisionCcRepository, DecisionCcRepository>();
 builder.Services.AddScoped<IMcpAppelRepository, McpAppelRepository>();
 // Données ouvertes : dossier de l'export nocturne (Export:Dir, ou ILSONVOTE_EXPORT_DIR, ou /var/lib/ilsontvote-export en production).
 builder.Services.AddSingleton(new DonneesOuvertes(
@@ -257,7 +258,7 @@ async Task<List<(string Url, string? Date)>> PagesPubliques(DapperContext db)
     using var cx = db.CreateConnection();
     var aujourdhui = DateTime.UtcNow.ToString("yyyy-MM-dd");
     var urls = new List<(string, string?)>();
-    foreach (var u in new[] { "/", "/lois", "/textes", "/deputes", "/senateurs", "/eurodeputes", "/statistiques", "/elus", "/petitions", "/petitions/anomalies", "/anomalies", "/donnees" }) urls.Add((u, aujourdhui));
+    foreach (var u in new[] { "/", "/lois", "/textes", "/deputes", "/senateurs", "/eurodeputes", "/statistiques", "/elus", "/petitions", "/petitions/anomalies", "/anomalies", "/conseil-constitutionnel", "/donnees" }) urls.Add((u, aujourdhui));
     foreach (var u in new[] { "/methodologie", "/mentions-legales", "/soutenir", "/mcp-info", "/mcp-confidentialite" }) urls.Add((u, null));
     // Un scrutin ne change plus après son vote : sa date sert de « dernière modification ».
     urls.AddRange((await cx.QueryAsync<(string, DateTime)>("SELECT '/scrutin/' || id, date_scrutin FROM scrutins WHERE chambre IN (SELECT code FROM chambres WHERE pays IN ('FR', 'EU'))")).Select(r => (r.Item1, (string?)r.Item2.ToString("yyyy-MM-dd"))));

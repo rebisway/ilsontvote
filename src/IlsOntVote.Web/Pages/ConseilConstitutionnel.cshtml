@@ -1,0 +1,105 @@
+@page "/conseil-constitutionnel"
+@model ConseilConstitutionnelModel
+@using IlsOntVote.Web.Services
+@using IlsOntVote.Web.Models
+@{
+    ViewData["Title"] = L.T("cc-titre");
+    ViewData["Description"] = L.T("cc-chapo");
+    var c = L.Culture;
+    var tri = Model.TriEffectif;
+}
+
+<h1 class="titre-page">@L.T("cc-titre")</h1>
+<p class="chapo">@L.T("cc-chapo")</p>
+
+<form class="filtres filtres-auto filtres-liste" method="get" action="@L.Lien("/conseil-constitutionnel")">
+    <input class="filtre" type="search" name="q" value="@Model.Recherche" placeholder="@L.T("cc-chercher")" aria-label="@L.T("cc-chercher")" />
+    <select name="type" aria-label="@L.T("cc-type")">
+        <option value="">@L.T("cc-tous-types")</option>
+        <option value="DC" selected="@(Model.Type == "DC")">DC</option>
+        <option value="QPC" selected="@(Model.Type == "QPC")">QPC</option>
+    </select>
+    <select name="solution" aria-label="@L.T("cc-solution")">
+        <option value="">@L.T("cc-toutes-solutions")</option>
+        @foreach (var (valeur, traduite) in Model.Solutions) { <option value="@valeur" selected="@(Model.Solution == valeur)">@(traduite ?? valeur)</option> }
+    </select>
+    <span class="periode"><label class="champ-date">@L.T("du") <input type="date" name="du" value="@Model.Du" aria-label="@L.T("du-date-de-debut")" /></label>
+        <label class="champ-date">@L.T("au") <input type="date" name="au" value="@Model.Au" aria-label="@L.T("au-date-de-fin")" /></label></span>
+    <select name="tri" class="tri-mobile" aria-label="@L.T("trier-par")">
+        <option value="date" selected="@(tri == "date")">@L.T("trier-date")</option>
+        <option value="titre" selected="@(tri == "titre")">@L.T("trier-titre")</option>
+        <option value="solution" selected="@(tri == "solution")">@L.T("cc-solution")</option>
+        <option value="type" selected="@(tri == "type")">@L.T("cc-type")</option>
+    </select>
+    <select name="sens" class="tri-mobile" aria-label="@L.T("ordre-du-tri")">
+        <option value="desc" selected="@Model.Decroissant">@L.T("decroissant")</option>
+        <option value="asc" selected="@(!Model.Decroissant)">@L.T("croissant")</option>
+    </select>
+    <button type="submit" class="sans-js">@L.T("filtrer")</button>
+    @if (Model.FiltreActif) { <a class="effacer" href="@L.Lien("/conseil-constitutionnel")" title="@L.T("effacer-le-filtre")" aria-label="@L.T("effacer-le-filtre")">✕</a> }
+</form>
+
+<div class="barre-liste">
+    <p class="compte">@Model.Resultats.Total.ToString("N0", c) @(Model.Resultats.Total > 1 ? L.T("cc-decisions-pl") : L.T("cc-decisions-sg"))</p>
+    <p class="export">@L.T("exporter-ce-tableau")
+        @foreach (var f in Exporteur.Formats) { <a href="@Model.Lien(format: f)" download>@f.ToUpperInvariant()</a> }
+    </p>
+</div>
+
+@if (Model.Resultats.Lignes.Count == 0)
+{
+    <p class="vide">@L.T("cc-aucune")</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="liste-textes">
+            <thead>
+                <tr>
+                    @Model.Th("date", L.T("date"), "col-date")
+                    @Model.Th("numero", L.T("cc-numero"), "nowrap")
+                    @Model.Th("type", L.T("cc-type"))
+                    @Model.Th("titre", L.T("cc-objet"), "col-titre")
+                    @Model.Th("solution", L.T("cc-solution"))
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var d in Model.Resultats.Lignes)
+            {
+                <tr>
+                    <td class="nowrap col-date" data-label="@L.T("date")">@d.DateDecision.ToString("d MMM yyyy", c)</td>
+                    <td class="nowrap" data-label="@L.T("cc-numero")"><a href="@d.Url" rel="noopener" target="_blank">@d.Numero ↗</a></td>
+                    <td data-label="@L.T("cc-type")">@d.Nature</td>
+                    <td class="col-titre">
+                        @if ((d.Titre ?? d.LoiTitre) is { } objet)
+                        {
+                            @* Traduction automatique : signalée, avec l'original français en infobulle. *@
+                            if ((d.Titre is not null ? d.TitreTraduit : d.LoiTraduite) is { } traduit)
+                            {
+                                <span title="@objet">@traduit</span> @Doute.Html(NiveauDoute.Calcule, L.T("trad-auto-court"), L.T("trad-auto-info-de"))
+                            }
+                            else { <span lang="fr">@objet</span> }
+                        }
+                        else { <span class="doute doute-manquant" title="@L.T("cc-sans-titre-aide")">? @L.T("cc-sans-titre")</span> }
+                        @if (d.Disposition is not null) { <br /><span class="note-source" title="@L.T("cc-extrait-aide")" lang="fr">« … @d.Disposition »</span> }
+                        @if (d.TexteId is not null) { <br /><a class="note-source" href="@L.Lien("/texte/" + d.TexteId)">@L.T("cc-fiche-loi")</a> }
+                    </td>
+                    <td data-label="@L.T("cc-solution")" title="@(d.SolutionTraduite is null ? null : d.Solution)">@(d.SolutionTraduite ?? d.Solution ?? "—")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.Resultats.NbPages > 1)
+    {
+        <nav class="pagination" aria-label="@L.T("pagination")">
+            @if (Model.Resultats.Page > 1) { <a href="@Model.Lien(page: Model.Resultats.Page - 1)" rel="prev">@L.T("precedent")</a> }
+            <span>@L.T("page") @Model.Resultats.Page / @Model.Resultats.NbPages</span>
+            @if (Model.Resultats.Page < Model.Resultats.NbPages) { <a href="@Model.Lien(page: Model.Resultats.Page + 1)" rel="next">@L.T("suivant")</a> }
+        </nav>
+    }
+    <partial name="_LignesParPage" model="Model" />
+}
+
+<p class="note-source">@L.TH("cc-source")</p>

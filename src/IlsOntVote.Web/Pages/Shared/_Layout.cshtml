@@ -126,7 +126,7 @@
                     <a href="@L.Lien("/")">@L.T("accueil")</a>
                 }
                 @{
-                    var textesActif = chemin.StartsWith("/lois", StringComparison.OrdinalIgnoreCase) || chemin.StartsWith("/texte", StringComparison.OrdinalIgnoreCase) || chemin.StartsWith("/scrutin", StringComparison.OrdinalIgnoreCase) || chemin.StartsWith("/petition", StringComparison.OrdinalIgnoreCase);
+                    var textesActif = chemin.StartsWith("/lois", StringComparison.OrdinalIgnoreCase) || chemin.StartsWith("/conseil-constitutionnel", StringComparison.OrdinalIgnoreCase) || chemin.StartsWith("/texte", StringComparison.OrdinalIgnoreCase) || chemin.StartsWith("/scrutin", StringComparison.OrdinalIgnoreCase) || chemin.StartsWith("/petition", StringComparison.OrdinalIgnoreCase);
                     var elusActif = chemin.StartsWith("/depute", StringComparison.OrdinalIgnoreCase) || chemin.StartsWith("/senateur", StringComparison.OrdinalIgnoreCase) || chemin.StartsWith("/eurodepute", StringComparison.OrdinalIgnoreCase) || chemin.StartsWith("/elus", StringComparison.OrdinalIgnoreCase);
                 }
                 @if (L.Pays == "US")
@@ -264,6 +264,7 @@
                         <a href="@L.Lien("/textes")?nature=resolution" @Html.Raw(chemin.StartsWith("/textes", StringComparison.OrdinalIgnoreCase) && resolutions ? "aria-current=\"page\"" : "")>@L.T("resolutions")</a>
                         <hr class="plus-sep" />
                         <a href="@L.Lien("/petitions")" @Html.Raw(Actif("/petitions"))>@L.T("petitions")</a>
+                        <a href="@L.Lien("/conseil-constitutionnel")" @Html.Raw(Actif("/conseil-constitutionnel"))>@L.T("cc-titre")</a>
                     </div>
                 </details>
                 <details class="plus" @Html.Raw(elusActif ? "data-actif" : "")>

@@ -53,6 +53,7 @@ public sealed class Planificateur(string connectionString)
         ["themes"] = ["themes"],
         ["suisse"] = ["suisse"],
         ["votations"] = ["votations"],
+        ["conseil_constitutionnel"] = ["conseil-constitutionnel"],
         ["suisse_historique"] = ["suisse", "--legislature", "49-51"],
         ["canada"] = ["canada"],
         ["canada_historique"] = ["canada", "--legislature", "43-44"],

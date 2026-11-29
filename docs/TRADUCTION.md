@@ -49,6 +49,11 @@ Modèles `opus-mt-fr-de`, `opus-mt-en-de`, `opus-mt-it-de`. Sources : titres fra
 `traductions_titres_de`. La première passe traite au plus 20 000 titres par langue d'origine, la suite aux passages suivants. Les titres de lois
 (`/lois`) ne sont pas traduits en allemand.
 
+## Conseil constitutionnel (fr -> en, de)
+
+Objets, lois déférées et solutions (`traductions_cc`), avec les modèles fr-en et fr-de. La disposition citée reste en français (extrait mot pour mot) ;
+l'italien aussi (aucun modèle direct publié).
+
 ## Installation sur la VM (une fois)
 
 ```bash
