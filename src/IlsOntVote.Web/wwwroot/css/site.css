@@ -292,7 +292,7 @@ table.groupes td.col-barre { text-align: left; }
 .admin-nav .deconnexion { margin-left: auto; }
 .admin-nav .deconnexion button { font: inherit; font-size: 0.9rem; background: none; border: 0; color: var(--ink-soft); cursor: pointer; text-decoration: underline; }
 
-.chiffres { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; margin: 10px 0; }
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin: 10px 0; }
 .chiffres div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; display: flex; flex-direction: column; }
 .chiffres b { font-size: 1.2rem; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 /* Valeur textuelle (nom de tâche, date) : bien plus petite qu'un nombre. */
