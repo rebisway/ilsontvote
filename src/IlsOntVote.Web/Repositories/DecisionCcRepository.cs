@@ -67,9 +67,9 @@ public sealed class DecisionCcRepository(DapperContext db) : IDecisionCcReposito
                     -- Loi du site portant ce numéro de décision (base du Sénat : « 2026-912 DC »), pour les DC seulement.
                     (SELECT t.id FROM textes t WHERE d.nature = 'DC' AND t.decision_cc_numero = d.numero || ' DC' LIMIT 1) AS texte_id,
                     -- Traductions automatiques (mémoire clé = texte français) : aucune ligne en français.
-                    (SELECT tr.texte FROM traductions_cc tr WHERE tr.original = d.titre AND tr.langue = @langue) AS titre_traduit,
-                    (SELECT tr.texte FROM traductions_cc tr WHERE tr.original = d.loi_titre AND tr.langue = @langue) AS loi_traduite,
-                    (SELECT tr.texte FROM traductions_cc tr WHERE tr.original = d.solution AND tr.langue = @langue) AS solution_traduite
+                    (SELECT tr.texte FROM traductions_cc tr WHERE md5(tr.original) = md5(d.titre) AND tr.original = d.titre AND tr.langue = @langue) AS titre_traduit,
+                    (SELECT tr.texte FROM traductions_cc tr WHERE md5(tr.original) = md5(d.loi_titre) AND tr.original = d.loi_titre AND tr.langue = @langue) AS loi_traduite,
+                    (SELECT tr.texte FROM traductions_cc tr WHERE md5(tr.original) = md5(d.solution) AND tr.original = d.solution AND tr.langue = @langue) AS solution_traduite
                FROM decisions_cc d WHERE {filtre}
               ORDER BY {Tris.GetValueOrDefault(tri, "d.date_decision")} {(decroissant ? "DESC" : "ASC")} NULLS LAST, d.date_decision DESC, d.numero DESC
               {(parPage > 0 ? "LIMIT @limite OFFSET @decalage" : "")}
@@ -82,7 +82,7 @@ public sealed class DecisionCcRepository(DapperContext db) : IDecisionCcReposito
         using var cx = db.CreateConnection();
         return (await cx.QueryAsync<(string, string?)>(
             """
-            SELECT d.solution, max(tr.texte) FROM decisions_cc d LEFT JOIN traductions_cc tr ON tr.original = d.solution AND tr.langue = @langue
+            SELECT d.solution, max(tr.texte) FROM decisions_cc d LEFT JOIN traductions_cc tr ON md5(tr.original) = md5(d.solution) AND tr.original = d.solution AND tr.langue = @langue
              WHERE d.solution IS NOT NULL GROUP BY d.solution ORDER BY count(*) DESC, d.solution
             """, new { langue })).ToList();
     }

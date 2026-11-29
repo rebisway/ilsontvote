@@ -530,7 +530,7 @@ public sealed class ImportRepository(string connectionString)
         await conn.ExecuteAsync(
             """
             INSERT INTO traductions_titres (fr, en, modele) VALUES (@Fr, @En, @modele)
-            ON CONFLICT (fr) DO UPDATE SET en = EXCLUDED.en, modele = EXCLUDED.modele, traduit_le = now()
+            ON CONFLICT (md5(fr)) DO UPDATE SET en = EXCLUDED.en, modele = EXCLUDED.modele, traduit_le = now()
             """, traductions.Select(t => new { t.Fr, t.En, modele }), tx);
 
         // Application : seulement là où il n'y a pas déjà un titre anglais (source UE ou traduction précédente) ; `titre_en_auto` le signale.
@@ -570,7 +570,7 @@ public sealed class ImportRepository(string connectionString)
         await conn.ExecuteAsync(
             """
             INSERT INTO traductions_titres_fr (en, fr, modele) VALUES (@En, @Fr, @modele)
-            ON CONFLICT (en) DO UPDATE SET fr = EXCLUDED.fr, modele = EXCLUDED.modele, traduit_le = now()
+            ON CONFLICT (md5(en)) DO UPDATE SET fr = EXCLUDED.fr, modele = EXCLUDED.modele, traduit_le = now()
             """, traductions.Select(t => new { t.En, t.Fr, modele }));
         return await AppliquerTraductionsFrAsync();
     }
@@ -612,7 +612,7 @@ public sealed class ImportRepository(string connectionString)
         await conn.ExecuteAsync(
             """
             INSERT INTO traductions_titres_it (it, langue, texte, modele) VALUES (@It, @langue, @Texte, @modele)
-            ON CONFLICT (it, langue) DO UPDATE SET texte = EXCLUDED.texte, modele = EXCLUDED.modele, traduit_le = now()
+            ON CONFLICT (md5(it), langue) DO UPDATE SET texte = EXCLUDED.texte, modele = EXCLUDED.modele, traduit_le = now()
             """, traductions.Select(t => new { t.It, t.Texte, langue, modele }));
     }
 
@@ -718,7 +718,7 @@ public sealed class ImportRepository(string connectionString)
         await conn.ExecuteAsync(
             """
             INSERT INTO traductions_titres_de (original, langue, texte, modele) VALUES (@Original, @langue, @De, @modele)
-            ON CONFLICT (original, langue) DO UPDATE SET texte = EXCLUDED.texte, modele = EXCLUDED.modele, traduit_le = now()
+            ON CONFLICT (md5(original), langue) DO UPDATE SET texte = EXCLUDED.texte, modele = EXCLUDED.modele, traduit_le = now()
             """, traductions.Select(t => new { t.Original, t.De, langue, modele }));
     }
 
@@ -780,7 +780,7 @@ public sealed class ImportRepository(string connectionString)
         return await conn.ExecuteAsync(
             """
             INSERT INTO traductions_cc (original, langue, texte, modele) VALUES (@Original, @langue, @Texte, @modele)
-            ON CONFLICT (original, langue) DO UPDATE SET texte = EXCLUDED.texte, modele = EXCLUDED.modele, traduit_le = now()
+            ON CONFLICT (md5(original), langue) DO UPDATE SET texte = EXCLUDED.texte, modele = EXCLUDED.modele, traduit_le = now()
             """, traductions.Select(t => new { t.Original, t.Texte, langue, modele }));
     }
 
