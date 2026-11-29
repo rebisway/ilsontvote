@@ -16,6 +16,14 @@ IMP=/var/www/ilsontvote_importer
 
 systemctl stop ilsontvote.service 2>/dev/null
 
+# Un passage du planificateur encore en cours (long import, traductions) garde l'ANCIEN programme en mémoire : il refuserait les tâches nouvelles
+# (« Tâche inconnue ») et lirait un schéma modifié sous ses pieds. On l'arrête ; la tâche interrompue est signalée comme telle et se relance.
+systemctl stop ilsontvote-planificateur.timer 2>/dev/null
+if systemctl is-active --quiet ilsontvote-planificateur.service || [ "$(systemctl show -p ActiveState --value ilsontvote-planificateur.service)" = "activating" ]; then
+  echo "Un import est en cours : il est interrompu, à relancer depuis /Admin/Imports."
+  systemctl stop ilsontvote-planificateur.service
+fi
+
 # Les fichiers de service déposés dans $SRC/deploy remplacent ceux installés ; le planificateur d'imports (chaque minute) est activé.
 for u in ilsontvote.service ilsontvote-import.service ilsontvote-import.timer ilsontvote-planificateur.service ilsontvote-planificateur.timer; do
   [ -f "$SRC/deploy/$u" ] && cp "$SRC/deploy/$u" "/etc/systemd/system/$u"
