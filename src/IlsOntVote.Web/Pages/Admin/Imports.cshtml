@@ -30,7 +30,7 @@
         @if (Model.TacheEnCours is { } tc)
         {
             <b><span class="badge b-attente">En cours</span></b>
-            <b class="texte">@tc.Libelle</b>
+            <a class="tache-en-cours" href="/Admin/ImportsJournal?tache=@Uri.EscapeDataString(tc.Code)" title="Journal des exécutions de cette tâche">@tc.Libelle</a>
             <span>depuis @ImportAffichage.Date(tc.Debut)</span>
         }
         else { <b class="texte">aucun</b> <span>import en cours</span> }

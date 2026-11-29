@@ -297,6 +297,10 @@ table.groupes td.col-barre { text-align: left; }
 .chiffres b { font-size: 1.2rem; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 /* Valeur textuelle (nom de tâche, date) : bien plus petite qu'un nombre. */
 .chiffres b.texte { font-size: 0.92rem; line-height: 1.3; letter-spacing: 0; }
+/* Pastille puis texte : un peu d'air, et la pastille garde sa largeur au lieu de s'étirer dans la colonne. */
+.chiffres b:has(> .badge) { margin-bottom: 6px; }
+.chiffres .badge { align-self: flex-start; }
+.chiffres .tache-en-cours { font-size: 0.92rem; font-weight: 400; line-height: 1.3; }
 /* :not(.badge) : sans cela le texte blanc d'une pastille devenait gris sur gris, donc invisible. */
 .chiffres span:not(.badge) { color: var(--ink-soft); font-size: 0.78rem; line-height: 1.3; }
 .liste-simple { margin: 0; padding-left: 1.2rem; color: var(--ink-soft); }

@@ -136,8 +136,8 @@ public class ImportsModel(DapperContext db) : PageModel
     /// <summary>Pause demandée : le planificateur ne lance plus rien (l'import en cours va à son terme, sauf « Arrêter »).</summary>
     public bool EnPause { get; private set; }
     public int EnCours { get; private set; }
-    /// <summary>Import actuellement en cours (libellé et début), s'il y en a un.</summary>
-    public (string Libelle, DateTime Debut)? TacheEnCours { get; private set; }
+    /// <summary>Import actuellement en cours (code, libellé et début), s'il y en a un.</summary>
+    public (string Code, string Libelle, DateTime Debut)? TacheEnCours { get; private set; }
     /// <summary>Prochain créneau actif du planning (tous imports confondus), avec le libellé de l'import.</summary>
     public (string Libelle, DateTime Quand)? ProchainCreneau { get; private set; }
     public int DemandesEnAttente { get; private set; }
@@ -165,8 +165,8 @@ public class ImportsModel(DapperContext db) : PageModel
         else Pays = Request.Cookies.TryGetValue(CookiePays, out var memo) ? memo : "";
         Dernieres = await ImportsRequetes.ExecutionsAsync(cx, 120, null);   // assez large pour que chaque onglet garde ses 10 dernières : le filtre s'applique plus bas
         EnPause = await cx.ExecuteScalarAsync<bool>("SELECT EXISTS (SELECT 1 FROM import_etat WHERE cle = 'pause')");
-        TacheEnCours = await cx.QueryFirstOrDefaultAsync<(string Libelle, DateTime Debut)?>(
-            "SELECT COALESCE(t.libelle, e.tache), e.debut FROM import_executions e LEFT JOIN import_taches t ON t.code = e.tache WHERE e.fin IS NULL ORDER BY e.id DESC LIMIT 1");
+        TacheEnCours = await cx.QueryFirstOrDefaultAsync<(string Code, string Libelle, DateTime Debut)?>(
+            "SELECT e.tache, COALESCE(t.libelle, e.tache), e.debut FROM import_executions e LEFT JOIN import_taches t ON t.code = e.tache WHERE e.fin IS NULL ORDER BY e.id DESC LIMIT 1");
         ProchainCreneau = Planning.Where(c => c.Actif)
             .Select(c => (c.Libelle, Quand: ImportAffichage.ProchaineOccurrence(c.Jours, c.Heure, DateTime.UtcNow)))
             .Where(x => x.Quand is not null).OrderBy(x => x.Quand).Select(x => ((string, DateTime)?)(x.Libelle, x.Quand!.Value)).FirstOrDefault();
