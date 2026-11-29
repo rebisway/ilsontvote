@@ -139,6 +139,34 @@ public sealed class Scrutin
     public string? DossierRef { get; set; }
     /// <summary>Adresse officielle du vote (États-Unis) ou null.</summary>
     public string? UrlOfficielle => DossierRef is { } d && d.StartsWith("https://") ? d : null;
+    /// <summary>
+    /// Parlement européen : fiche de la procédure à l'Observatoire législatif (OEIL), à partir de la référence publiée par la source
+    /// (« 2026/2990(RSP) »). L'OEIL n'existe qu'en français et en anglais (les adresses /de/ et /it/ renvoient la page anglaise) : français pour un
+    /// lecteur français, anglais sinon. Null sans référence reconnue : aucun lien deviné.
+    /// </summary>
+    public string? UrlProcedureUe(string langue) => Chambre == "UE" && DossierRef is { } r && ReferenceProcedure.IsMatch(r)
+        ? $"https://oeil.europarl.europa.eu/oeil/{(langue == "fr" ? "fr" : "en")}/procedure-file?reference={r}" : null;
+    /// <summary>Référence du document voté au Parlement européen (« B10-0515/2026 ») ; null ailleurs ou inconnue.</summary>
+    public string? DocumentRef { get; set; }
+    /// <summary>
+    /// Texte voté, dans la langue du lecteur (le Parlement publie ses textes dans les 24 langues). Adresse construite d'après la référence, selon la
+    /// forme des adresses données par la source (rapports A, propositions B, communes RC-B) ; autre forme : aucun lien deviné.
+    /// </summary>
+    public string? UrlTexteUe(string langue)
+    {
+        if (Chambre != "UE" || DocumentRef is null || ReferenceDocument.Match(DocumentRef) is not { Success: true } m) return null;
+        var type = m.Groups["commun"].Success ? "RC" : m.Groups["type"].Value;
+        var l = langue is "fr" or "de" or "it" ? langue.ToUpperInvariant() : "EN";
+        return $"https://www.europarl.europa.eu/doceo/document/{type}-{m.Groups["leg"].Value}-{m.Groups["annee"].Value}-{m.Groups["num"].Value}_{l}.html";
+    }
+    private static readonly Regex ReferenceDocument = new(@"^(?<commun>RC-)?(?<type>[AB])(?<leg>\d{1,2})-(?<num>\d{4})/(?<annee>\d{4})$", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Résolution du Parlement européen, sans effet législatif : DÉDUIT du type de la procédure (RSP : sujet d'actualité ; INI : initiative propre ;
+    /// INL : demande de législation à la Commission). Sans référence de procédure : faux (on ne sait pas).
+    /// </summary>
+    public bool EstResolutionUe => Chambre == "UE" && DossierRef is { } r && (r.EndsWith("(RSP)") || r.EndsWith("(INI)") || r.EndsWith("(INL)"));
+    private static readonly Regex ReferenceProcedure = new(@"^\d{4}/\d{4}[A-Z]?\([A-Z]{3}\)$", RegexOptions.CultureInvariant);
 
     public string TitreAffiche => string.IsNullOrWhiteSpace(FeaturedTitle) ? Capitalise(Titre) : FeaturedTitle!;
     // Interface anglaise : titre anglais (HowTheyVote pour l'UE) ou TRADUCTION AUTOMATIQUE du titre français (titre_en_auto).

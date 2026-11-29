@@ -26,14 +26,14 @@ public sealed class ParlementEuropeenSource : IDisposable
     private readonly HttpClient _http = Telechargement.CreerClient(TimeSpan.FromMinutes(2));
 
     /// <summary>Identifiants et dates de tous les votes (liste paginée), du plus récent au plus ancien.</summary>
-    public async Task<List<(string Id, DateOnly Date, string Titre)>> ListerVotesAsync()
+    public async Task<List<(string Id, DateOnly Date, string Titre, string Document)>> ListerVotesAsync()
     {
-        var tous = new List<(string, DateOnly, string)>();
+        var tous = new List<(string, DateOnly, string, string)>();
         for (var page = 1; ; page++)
         {
             using var doc = await GetAsync($"{Base}/votes?page_size=100&page={page}");
             foreach (var r in doc.RootElement.GetProperty("results").EnumerateArray())
-                tous.Add((r.GetProperty("id").GetString()!, DateOnly.FromDateTime(r.GetProperty("timestamp").GetDateTime()), Texte(r, "display_title")));
+                tous.Add((r.GetProperty("id").GetString()!, DateOnly.FromDateTime(r.GetProperty("timestamp").GetDateTime()), Texte(r, "display_title"), Texte(r, "reference")));   // « reference » = document voté (« B10-0515/2026 »)
             if (!doc.RootElement.GetProperty("has_next").GetBoolean()) return tous;
         }
     }
@@ -89,7 +89,7 @@ public sealed class ParlementEuropeenSource : IDisposable
             0, titreFr is not null ? NoteTitreFr : NoteTitreEn,
             TypeVoteLibelle: "scrutin public (appel nominal)", TypeMajorite: majorite,
             SuffragesExprimes: pour + contre,
-            TitreEn: titre);   // titre anglais de HowTheyVote : sert l'interface /en (donnée source, pas une traduction)
+            TitreEn: titre, DocumentRef: Texte(r, "reference") is { Length: > 0 } texteVote ? texteVote : null);   // titre anglais de HowTheyVote : sert l'interface /en (donnée source, pas une traduction)
         return (new ScrutinAvecVotes(scrutin, votes), membres);
     }
 

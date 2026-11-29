@@ -97,7 +97,8 @@ public sealed record ScrutinRow(
     int? SuffragesExprimes = null,
     int? SuffragesRequis = null,
     string? TitreEn = null,
-    bool Confiance = false);
+    bool Confiance = false,
+    string? DocumentRef = null);
 
 /// <summary>
 /// Un vote enregistré. <c>Position</c> est la position FINALE (après mise au

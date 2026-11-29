@@ -22,7 +22,7 @@ public interface IScrutinRepository
     /// <summary>Scrutin précédent (plus ancien) et suivant (plus récent) dans la même chambre ; null aux extrémités.</summary>
     Task<(Scrutin? Precedent, Scrutin? Suivant)> GetVoisinsAsync(Scrutin s);
     Task<Resultats<Scrutin>> ListerAsync(string? chambre, string? recherche, bool surEnsembleSeulement, int page, int parPage,
-        string tri = "date", bool decroissant = true, DateTime? du = null, DateTime? au = null, string? texteId = null, bool resolutionsSeulement = false, string? theme = null);
+        string tri = "date", bool decroissant = true, DateTime? du = null, DateTime? au = null, string? texteId = null, bool resolutionsSeulement = false, string? theme = null, bool sansResolutionsUe = false);
 }
 
 public sealed class ScrutinRepository(DapperContext db, PaysSite site, Langue langue) : IScrutinRepository
@@ -38,7 +38,7 @@ public sealed class ScrutinRepository(DapperContext db, PaysSite site, Langue la
         id, chambre, legislature, numero, date_scrutin, titre, titre_en, titre_en_auto, titre_fr_auto, titre_fr, titre_de, titre_it, sort, type_vote, sur_ensemble,
         nb_votants, nb_pour, nb_contre, nb_abstentions, nb_non_votants, featured_title,
         nominatif_incomplet, nb_votes_manquants, note,
-        type_vote_libelle, type_majorite, suffrages_exprimes, suffrages_requis, dossier_ref, themes, confiance
+        type_vote_libelle, type_majorite, suffrages_exprimes, suffrages_requis, dossier_ref, document_ref, themes, confiance
         """;
 
     public async Task<IReadOnlyList<Scrutin>> GetDernieresAsync(string chambre, int max)
@@ -152,7 +152,7 @@ public sealed class ScrutinRepository(DapperContext db, PaysSite site, Langue la
     }
 
     public async Task<Resultats<Scrutin>> ListerAsync(string? chambre, string? recherche, bool surEnsembleSeulement, int page, int parPage,
-        string tri = "date", bool decroissant = true, DateTime? du = null, DateTime? au = null, string? texteId = null, bool resolutionsSeulement = false, string? theme = null)
+        string tri = "date", bool decroissant = true, DateTime? du = null, DateTime? au = null, string? texteId = null, bool resolutionsSeulement = false, string? theme = null, bool sansResolutionsUe = false)
     {
         using var conn = db.CreateConnection();
         page = Math.Max(1, page);
@@ -176,10 +176,12 @@ public sealed class ScrutinRepository(DapperContext db, PaysSite site, Langue la
               -- Résolutions : le titre cite une « proposition de résolution » (européenne, article 34-1, commission d'enquête...). Elles n'ont pas force
               -- de loi : elles ont leur propre entrée de menu et ne sont pas rattachées à un texte de loi.
               AND (NOT @resolutions OR titre ~* 'proposition de r[ée]solution')
+              -- Résolutions européennes (même règle que Scrutin.EstResolutionUe) ; sans référence de procédure, le vote reste affiché.
+              AND NOT (@sansResolutions AND chambre = 'UE' AND COALESCE(dossier_ref, '') ~ '\((RSP|INI|INL)\)$')
               -- Thème (approximatif, mots-clés du titre : migration 048) ; le code vient de Themes.Valider, jamais de l'adresse brute.
               AND (@theme::text IS NULL OR @theme = ANY(themes))
             """;
-        var p = new { chambre, visibles = Visibles, ensemble = surEnsembleSeulement, mots, du, au, texte = texteId, resolutions = resolutionsSeulement, theme, limit = parPage, offset = (page - 1) * parPage };
+        var p = new { chambre, visibles = Visibles, ensemble = surEnsembleSeulement, mots, du, au, texte = texteId, resolutions = resolutionsSeulement, sansResolutions = sansResolutionsUe, theme, limit = parPage, offset = (page - 1) * parPage };
 
         var total = await conn.ExecuteScalarAsync<int>($"SELECT count(*) FROM scrutins {where}", p);
         var colonne = Tris.GetValueOrDefault(tri, "date_scrutin");

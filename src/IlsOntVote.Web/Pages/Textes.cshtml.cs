@@ -27,6 +27,8 @@ public class TextesModel(IScrutinRepository scrutins, Langue langue, PaysSite si
     /// <summary>« resolution » : ne garde que les votes sur des propositions de résolution (menu « Résolutions »).</summary>
     [BindProperty(SupportsGet = true)] public string? Nature { get; set; }
     public bool Resolutions => Nature == "resolution";
+    /// <summary>« hors-resolution » : masque les résolutions du Parlement européen (sans effet législatif).</summary>
+    public bool SansResolutions => Nature == "hors-resolution";
 
     /// <summary>Code de thème (approximatif, mots-clés du titre) : ne garde que les votes de ce thème.</summary>
     [BindProperty(SupportsGet = true)] public string? Theme { get; set; }
@@ -50,7 +52,7 @@ public class TextesModel(IScrutinRepository scrutins, Langue langue, PaysSite si
     protected override bool DecroissantInitial(string cle) => cle is "date" or "votants" or "pour" or "contre" or "abst";
 
     protected override IEnumerable<(string Nom, string? Valeur)> Filtres =>
-        [("q", Recherche), ("chambre", Chambre), ("portee", ToutAfficher ? "tout" : null), ("du", Du), ("au", Au), ("texte", TexteId), ("nature", Resolutions ? "resolution" : null), ("theme", themes.Valider(Theme))];
+        [("q", Recherche), ("chambre", Chambre), ("portee", ToutAfficher ? "tout" : null), ("du", Du), ("au", Au), ("texte", TexteId), ("nature", Resolutions ? "resolution" : SansResolutions ? "hors-resolution" : null), ("theme", themes.Valider(Theme))];
 
     private static readonly IReadOnlyList<Colonne<Scrutin>> ColonnesExport =
     [
@@ -82,11 +84,11 @@ public class TextesModel(IScrutinRepository scrutins, Langue langue, PaysSite si
 
         if (ExportDemande)
         {
-            var tout = await scrutins.ListerAsync(chambre, Recherche, !ToutAfficher, 1, 0, TriEffectif, Decroissant, du, au, TexteId, Resolutions, themes.Valider(Theme));
+            var tout = await scrutins.ListerAsync(chambre, Recherche, !ToutAfficher, 1, 0, TriEffectif, Decroissant, du, au, TexteId, Resolutions, themes.Valider(Theme), SansResolutions);
             return Exporteur.Ecrire(Format!, "scrutins", ColonnesExport, tout.Lignes);
         }
 
-        Resultats = await scrutins.ListerAsync(chambre, Recherche, !ToutAfficher, NumeroPage, ParPage, TriEffectif, Decroissant, du, au, TexteId, Resolutions, themes.Valider(Theme));
+        Resultats = await scrutins.ListerAsync(chambre, Recherche, !ToutAfficher, NumeroPage, ParPage, TriEffectif, Decroissant, du, au, TexteId, Resolutions, themes.Valider(Theme), SansResolutions);
         return Page();
     }
 }

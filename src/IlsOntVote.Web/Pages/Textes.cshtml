@@ -51,6 +51,13 @@ else
     <input class="filtre" type="search" name="q" value="@Model.Recherche" placeholder="@L.T("chercher-un-texte-ex-retraites-finances")" aria-label="@L.T("chercher-un-texte")" />
     @if (!string.IsNullOrEmpty(Model.TexteId)) { <input type="hidden" name="texte" value="@Model.TexteId" /> }
     @if (Model.Resolutions) { <input type="hidden" name="nature" value="resolution" /> }
+    else if (Model.Chambre == "ue")
+    {
+        <select name="nature" aria-label="@L.T("resolution-ue-filtre")">
+            <option value="">@L.T("resolution-ue-avec")</option>
+            <option value="hors-resolution" selected="@Model.SansResolutions">@L.T("resolution-ue-sans")</option>
+        </select>
+    }
     @if (Model.SitePays && Model.ChambresSite.Length > 1)
     {
     <select name="chambre" aria-label="@L.T("chambre")">
@@ -140,7 +147,7 @@ else
                     <td class="nowrap" data-label="@L.T("date")"><time datetime="@s.DateScrutin.ToString("yyyy-MM-dd")">@s.DateScrutin.ToString("d MMM yyyy", fr)</time></td>
                     <td data-label="@L.T("chambre-accd")"><span class="chambre-tag @Chambres.ClasseTag(s.Chambre)">@L.ChambreCourt(s.Chambre)</span></td>
                     <td><a href="@L.Lien("/scrutin/" + s.Id)" title="@Titres.Info(s.TitreLangue(L), s.InfobulleTitre(L))">@Titres.Court(s.TitreLangue(L))</a></td>
-                    <td data-label="@L.T("resultat")"><partial name="_Resultat" model='(s.Sort, s.Chambre)' /> @if (s.Confiance) { <span class="tag-493" title="@L.T("confiance-infobulle")" tabindex="0">@L.T("confiance-etiquette")</span> }</td>
+                    <td data-label="@L.T("resultat")"><partial name="_Resultat" model='(s.Sort, s.Chambre)' /> @if (s.EstResolutionUe) { <partial name="_Resolution" /> } @if (s.Confiance) { <span class="tag-493" title="@L.T("confiance-infobulle")" tabindex="0">@L.T("confiance-etiquette")</span> }</td>
                     <td class="num" data-label="@L.T("pour-2ecc")">@s.NbPour</td><td class="num" data-label="@L.T("contre-b885")">@s.NbContre</td><td class="num" data-label="@L.T("abstentions")">@s.NbAbstentions</td>
                 </tr>
             }

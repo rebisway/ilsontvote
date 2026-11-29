@@ -81,6 +81,7 @@
     <h1>@Titres.Court(titre, 400)</h1>
     @if (titre.Length > 400) { <details class="titre-complet"><summary>@L.T("titre-complet")</summary><p>@titre</p></details> }
 <p class="resume-vote">@phrase</p>
+@if (s.EstResolutionUe) { <p><partial name="_Resolution" /></p> }
 <partial name="_OrdreNom" />
 </header>
 @if (s.TitreTraduitAuto(L))
@@ -113,6 +114,8 @@
     // Prompt « Résumer avec une IA » : le CONTENU du texte (voir PromptResume) ; sources = projet britannique, Légifrance, dossiers de l'Assemblée et du Sénat.
     var liensPrompt = new List<string>();
     if (s.UrlOfficielle is { } uo) liensPrompt.Add(uo);
+    if (s.UrlTexteUe(L.Code) is { } texteUe) liensPrompt.Add(texteUe);
+    if (s.UrlProcedureUe(L.Code) is { } ue) liensPrompt.Add(ue);
     if (Model.Bill is { } b0) liensPrompt.Add("https://bills.parliament.uk/bills/" + b0.Id);
     if (Model.Loi is { } l0) { liensPrompt.Add(l0.UrlLegifrance ?? ""); liensPrompt.Add(l0.UrlDossierAn ?? ""); liensPrompt.Add(l0.UrlDossierSenat ?? ""); }
     var promptIA = PromptResume.Construire(L, titre, liensPrompt);
@@ -120,7 +123,10 @@
 @* Sans bloc « texte » (UE, vote isolé) : le bouton reste seul ; sinon il est dans la rangée des raccourcis du bloc. *@
 @if (Model.Loi is null && Model.Bill is null && !Chambres.EstNominal(s.Chambre))
 {
-    <section class="bloc-texte" aria-label="@L.T("resume-par-ia")"><div class="bloc-texte-titre"><partial name="_ResumeIA" model="promptIA" /></div></section>
+    <section class="bloc-texte" aria-label="@L.T("resume-par-ia")"><div class="bloc-texte-titre">
+        @if (s.UrlTexteUe(L.Code) is { } voteTexte) { <a class="raccourci" href="@voteTexte" rel="noopener" target="_blank">@L.T("texte-vote-ue") ↗</a> }
+        @if (s.UrlProcedureUe(L.Code) is { } procedure) { <a class="raccourci" href="@procedure" rel="noopener" target="_blank">@L.T("procedure-parlement-europeen") ↗</a> }
+        <partial name="_ResumeIA" model="promptIA" /></div></section>
 }
 @if (Chambres.EstNominal(s.Chambre))
 {

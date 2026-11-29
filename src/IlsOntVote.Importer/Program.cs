@@ -167,6 +167,9 @@ async Task<int> ImporterUeAsync()
         var limite = int.TryParse(Option("--limit"), out var l) ? l : int.MaxValue;
         var (deja, _) = await repo.LireScrutinsUeAsync();
         var liste = await source.ListerVotesAsync();
+        // Référence du texte voté des votes déjà en base (la liste la donne : aucun appel supplémentaire).
+        var documents = await repo.MettreDocumentsUeAsync(liste.Where(v => v.Document.Length > 0).Select(v => (v.Id, v.Document)).ToList());
+        if (documents > 0) Console.WriteLine($"  {documents} référence(s) de texte voté ajoutée(s).");
         var aLire = liste.Where(v => !deja.Contains($"EP-{v.Id}")).Take(limite).ToList();
         Console.WriteLine($"  {liste.Count} votes au total, {deja.Count} déjà en base, {aLire.Count} à lire.");
 
@@ -182,7 +185,7 @@ async Task<int> ImporterUeAsync()
             // Vus dans CE lot seulement : les mandats sont écrits après chaque lot (et fusionnés avec l'existant), de sorte
             // qu'un import interrompu laisse toujours un état cohérent (sinon la liste des eurodéputés restait vide).
             var vus = new Dictionary<string, (DateOnly Premier, DateOnly Dernier, string GroupeId)>();
-            foreach (var (id, _, _) in lot)
+            foreach (var (id, _, _, _) in lot)
             {
                 var (sc, membres) = await source.LireVoteAsync(id);
                 scrutins.Add(sc);

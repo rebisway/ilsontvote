@@ -650,6 +650,17 @@ public sealed class ImportRepository(string connectionString)
              """, new { chambre, numeros = titres.Select(x => (int)x.Numero).ToArray(), textes = titres.Select(x => x.Titre).ToArray() }, commandTimeout: 120);
     }
 
+    /// <summary>Référence du document voté de votes européens déjà en base (rattrapage d'après la liste de la source, sans appel par vote).</summary>
+    public async Task<int> MettreDocumentsUeAsync(IReadOnlyList<(string Id, string Document)> documents)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        return await conn.ExecuteAsync(
+            """
+            UPDATE scrutins s SET document_ref = t.doc FROM unnest(@ids, @docs) AS t(id, doc)
+             WHERE s.chambre = 'UE' AND s.id = t.id AND s.document_ref IS DISTINCT FROM t.doc
+            """, new { ids = documents.Select(d => "EP-" + d.Id).ToArray(), docs = documents.Select(d => d.Document).ToArray() });
+    }
+
     /// <summary>Titres anglais d'origine (HowTheyVote) des votes UE déjà importés : rattrapage de la colonne titre_en.</summary>
     public async Task<int> MettreTitresEnUeAsync(IEnumerable<(string Id, string Titre)> titres)
     {
@@ -1000,11 +1011,11 @@ public sealed class ImportRepository(string connectionString)
                 INSERT INTO scrutins (id, chambre, legislature, numero, date_scrutin, titre, type_vote, sort, dossier_ref,
                                       sur_ensemble, nb_votants, nb_pour, nb_contre, nb_abstentions, nb_non_votants, mode_publication,
                                       nb_votes_manquants, nominatif_incomplet, note,
-                                      type_vote_libelle, type_majorite, suffrages_exprimes, suffrages_requis, titre_en, confiance)
+                                      type_vote_libelle, type_majorite, suffrages_exprimes, suffrages_requis, titre_en, confiance, document_ref)
                 VALUES (@Id, @Chambre, @Legislature, @Numero, @DateScrutin, @Titre, @TypeVote, @Sort, @DossierRef,
                         @SurEnsemble, @NbVotants, @NbPour, @NbContre, @NbAbstentions, @NbNonVotants, @ModePublication,
                         @NbVotesManquants, @NbVotesManquants > 0, @Note,
-                        @TypeVoteLibelle, @TypeMajorite, @SuffragesExprimes, @SuffragesRequis, @TitreEn, @Confiance)
+                        @TypeVoteLibelle, @TypeMajorite, @SuffragesExprimes, @SuffragesRequis, @TitreEn, @Confiance, @DocumentRef)
                 ON CONFLICT (id) DO UPDATE SET titre = EXCLUDED.titre, titre_fr_auto = false, type_vote = EXCLUDED.type_vote, sort = EXCLUDED.sort,
                     dossier_ref = EXCLUDED.dossier_ref, sur_ensemble = EXCLUDED.sur_ensemble,
                     nb_votants = EXCLUDED.nb_votants, nb_pour = EXCLUDED.nb_pour, nb_contre = EXCLUDED.nb_contre,
@@ -1014,6 +1025,7 @@ public sealed class ImportRepository(string connectionString)
                     note = EXCLUDED.note, type_vote_libelle = EXCLUDED.type_vote_libelle,
                     type_majorite = EXCLUDED.type_majorite, suffrages_exprimes = EXCLUDED.suffrages_exprimes,
                     suffrages_requis = EXCLUDED.suffrages_requis, confiance = EXCLUDED.confiance,
+                    document_ref = COALESCE(EXCLUDED.document_ref, scrutins.document_ref),
                     -- titre_en : seulement quand la source en fournit un (UE) ; une traduction automatique déjà enregistrée n'est jamais effacée.
                     titre_en = COALESCE(EXCLUDED.titre_en, scrutins.titre_en)
                 """,
@@ -1024,7 +1036,7 @@ public sealed class ImportRepository(string connectionString)
                     l.Scrutin.Titre, l.Scrutin.TypeVote, l.Scrutin.Sort, l.Scrutin.DossierRef, l.Scrutin.SurEnsemble,
                     l.Scrutin.NbVotants, l.Scrutin.NbPour, l.Scrutin.NbContre, l.Scrutin.NbAbstentions,
                     l.Scrutin.NbNonVotants, l.Scrutin.ModePublication, l.Scrutin.NbVotesManquants, l.Scrutin.Note,
-                    l.Scrutin.TypeVoteLibelle, l.Scrutin.TypeMajorite, l.Scrutin.SuffragesExprimes, l.Scrutin.SuffragesRequis, l.Scrutin.TitreEn, l.Scrutin.Confiance,
+                    l.Scrutin.TypeVoteLibelle, l.Scrutin.TypeMajorite, l.Scrutin.SuffragesExprimes, l.Scrutin.SuffragesRequis, l.Scrutin.TitreEn, l.Scrutin.Confiance, l.Scrutin.DocumentRef,
                 }), tx);
 
             // Les votes d'un scrutin sont REMPLACÉS en bloc (suppression puis COPY) : plus simple et plus sûr qu'un
