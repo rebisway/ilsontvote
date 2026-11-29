@@ -661,6 +661,28 @@ public sealed class ImportRepository(string connectionString)
             """, new { ids = documents.Select(d => "EP-" + d.Id).ToArray(), docs = documents.Select(d => d.Document).ToArray() });
     }
 
+    /// <summary>Procédures des votes principaux UE auxquelles il manque un titre officiel allemand ou italien.</summary>
+    public async Task<IReadOnlyList<string>> LireProceduresSansTitreUeAsync()
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        return (await conn.QueryAsync<string>(
+            """
+            SELECT DISTINCT dossier_ref FROM scrutins
+             WHERE chambre = 'UE' AND sur_ensemble AND dossier_ref IS NOT NULL AND (titre_de IS NULL OR titre_it IS NULL)
+            """)).ToList();
+    }
+
+    /// <summary>Titres officiels allemand et italien des votes principaux d'une procédure ; une langue absente de la source ne remplace rien.</summary>
+    public async Task<int> MettreTitresDeItUeAsync(string reference, string? de, string? it)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        return await conn.ExecuteAsync(
+            """
+            UPDATE scrutins SET titre_de = COALESCE(@de, titre_de), titre_it = COALESCE(@it, titre_it)
+             WHERE chambre = 'UE' AND sur_ensemble AND dossier_ref = @reference
+            """, new { reference, de, it });
+    }
+
     /// <summary>Titres anglais d'origine (HowTheyVote) des votes UE déjà importés : rattrapage de la colonne titre_en.</summary>
     public async Task<int> MettreTitresEnUeAsync(IEnumerable<(string Id, string Titre)> titres)
     {

@@ -21,7 +21,7 @@ public sealed class ParlementEuropeenSource : IDisposable
     /// <summary>Note d'un scrutin dont le titre n'a pas de version française : on garde celui de HowTheyVote (anglais).</summary>
     public const string NoteTitreEn = NoteSource + " Titre en anglais (pas de version française disponible).";
 
-    private readonly Dictionary<string, string?> _titresFr = new();
+    private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _titres = new();
 
     private readonly HttpClient _http = Telechargement.CreerClient(TimeSpan.FromMinutes(2));
 
@@ -104,10 +104,16 @@ public sealed class ParlementEuropeenSource : IDisposable
     /// champ <c>process_title.fr</c>). Null si introuvable : l'appelant garde alors le titre anglais. Mémorisé (une procédure
     /// regroupe de nombreux votes).
     /// </summary>
-    public async Task<string?> TitreFrancaisAsync(string reference)
+    public async Task<string?> TitreFrancaisAsync(string reference) => (await TitresAsync(reference)).GetValueOrDefault("fr");
+
+    /// <summary>
+    /// Titres officiels d'une procédure par langue (champ <c>process_title</c> : les 24 langues de l'Union). Vide si introuvable : l'appelant garde
+    /// alors le titre qu'il a. Mémorisé par procédure pour la durée de l'import.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, string>> TitresAsync(string reference)
     {
-        if (_titresFr.TryGetValue(reference, out var connu)) return connu;
-        string? titre = null;
+        if (_titres.TryGetValue(reference, out var connus)) return connus;
+        var titres = new Dictionary<string, string>();
         try
         {
             // « 2025/0264(CNS) » -> identifiant d'API « 2025-0264 »
@@ -117,15 +123,15 @@ public sealed class ParlementEuropeenSource : IDisposable
             {
                 using var doc = await JsonDocument.ParseAsync(await rep.Content.ReadAsStreamAsync());
                 if (doc.RootElement.TryGetProperty("data", out var data) && data.GetArrayLength() > 0
-                    && data[0].TryGetProperty("process_title", out var pt) && pt.ValueKind == JsonValueKind.Object
-                    && pt.TryGetProperty("fr", out var fr) && fr.ValueKind == JsonValueKind.String)
-                    titre = fr.GetString()!.Trim();
+                    && data[0].TryGetProperty("process_title", out var pt) && pt.ValueKind == JsonValueKind.Object)
+                    foreach (var langue in pt.EnumerateObject())
+                        if (langue.Value.ValueKind == JsonValueKind.String && langue.Value.GetString()!.Trim() is { Length: > 0 } t) titres[langue.Name] = t;
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException) { /* titre anglais conservé */ }
-        _titresFr[reference] = titre;
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException) { /* titres absents : rien n'est inventé */ }
+        _titres[reference] = titres;
         await Task.Delay(200);
-        return titre;
+        return titres;
     }
 
     private async Task<JsonDocument> GetAsync(string url)

@@ -216,6 +216,15 @@ async Task<int> ImporterUeAsync()
             Console.WriteLine($"  {nbScrutins}/{aLire.Count} votes lus…");
         }
 
+        // Titres officiels allemands et italiens (votes principaux, nouveaux et anciens) : un appel par procédure à qui il en manque.
+        var titresDeIt = 0;
+        foreach (var reference in await repo.LireProceduresSansTitreUeAsync())
+        {
+            var t = await source.TitresAsync(reference);
+            if (t.ContainsKey("de") || t.ContainsKey("it")) titresDeIt += await repo.MettreTitresDeItUeAsync(reference, t.GetValueOrDefault("de"), t.GetValueOrDefault("it"));
+        }
+        if (titresDeIt > 0) Console.WriteLine($"  {titresDeIt} votes avec titre officiel allemand ou italien.");
+
         Console.WriteLine($"  {nbScrutins} scrutins, {nbVotes} votes, {parlementaires.Count} eurodéputés.");
         await repo.TerminerAsync(runId, true, nbScrutins, nbVotes, null);
         return 0;
