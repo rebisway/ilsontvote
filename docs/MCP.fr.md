@@ -24,7 +24,7 @@ Ajouter `https://www.ilsontvote.org/mcp` comme serveur MCP HTTP distant dans tou
 | `import_status` | Dernière exécution et dernier succès de chaque import (sans détail d'erreur) |
 | `data_quality` | Lacunes connues par chambre (dernier vote, décomptes incomplets, mandats, groupes) |
 
-Un appel invalide (outil ou paramètre inconnu, type ou valeur incorrects) reçoit un résultat `isError` avec la raison.
+Un appel invalide (outil ou paramètre inconnu, type ou valeur incorrects) reçoit un résultat `isError` avec la raison. Méthode inconnue, paramètres mal formés ou version de protocole non prise en charge : erreur JSON-RPC.
 
 ## Sources et licences
 

@@ -33,7 +33,7 @@ their source.
 Vote positions are `for`, `against`, `abstention`, `non_voting` and `absent`. Theme codes are French identifiers
 (`sante`…); `list_types` gives their English names.
 
-Invalid calls (unknown tool or parameter, wrong type or value) return a result with `isError` and the reason.
+Invalid calls (unknown tool or parameter, wrong type or value) return a result with `isError` and the reason. Unknown methods, malformed parameters and unsupported protocol versions receive a JSON-RPC error.
 
 ## Sources and licences
 

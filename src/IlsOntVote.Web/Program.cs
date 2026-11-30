@@ -225,6 +225,8 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseRouting();
 app.UseAuthentication();
 app.UseRateLimiter();
+// Après le limiteur de débit : les messages MCP mal formés sont refusés avant la bibliothèque (et comptent dans la limite).
+app.UseWhen(c => c.Request.Path.StartsWithSegments(McpServeur.Chemin), mcp => mcp.Use(suite => ctx => ControleMessages.Middleware(ctx, suite)));
 app.UseAuthorization();
 // Après le routing (endpoint résolu) et AVANT le cache : une page servie depuis le cache compte aussi.
 app.UseMiddleware<PageViewTrackingMiddleware>();
