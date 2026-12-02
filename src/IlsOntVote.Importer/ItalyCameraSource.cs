@@ -56,6 +56,10 @@ public sealed class ItalyCameraSource : IDisposable
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
                 req.Headers.Accept.ParseAdd("application/sparql-results+json");
                 using var r = await _http.SendAsync(req);
+                // 404 : le portail dati.camera.it a été refondu fin 2026 et son point SPARQL a disparu (page « Pagina non trovata » aussi dans un navigateur).
+                // Message explicite plutôt qu'un code HTTP seul : la tâche échoue chaque nuit tant que la Chambre ne le rétablit pas, les données déjà importées restent.
+                if ((int)r.StatusCode is 404 or 502 or 503)
+                    throw new InvalidOperationException($"Point SPARQL de la Chambre des députés indisponible (HTTP {(int)r.StatusCode}) : {Point}. Aucune donnée n'est modifiée ; à réessayer plus tard.");
                 r.EnsureSuccessStatusCode();
                 using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync());
                 var lignes = new List<Dictionary<string, string>>();
