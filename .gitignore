@@ -36,3 +36,6 @@ mcp-publisher*
 .mcpregistry_*
 image/
 /state.md
+
+# Config nginx réelle (vrais domaines), jamais publiée
+deploy/*.local

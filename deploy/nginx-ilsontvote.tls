@@ -1,12 +1,17 @@
-# IlsOntVote - site nginx complet APRÈS certbot (HTTPS inclus), adresse officielle : https://www.ilsontvote.org
+# IlsOntVote - site nginx complet APRÈS certbot (HTTPS inclus), adresse officielle : https://www.exemple.org
+# Domaines de l'exemple : remplacer exemple.org / exemple.com par les vôtres (sed -i "s/exemple.org/votre.domaine/g" ...) avant installation.
 # À installer à la place de /etc/nginx/sites-available/ilsontvote (NE PAS relancer setup-site.sh : il écraserait les blocs TLS).
-# Le certificat (un seul, nom « ilsontvote.org ») couvre les 4 noms. Redirections en UNE étape vers l'adresse officielle.
+# Le certificat (un seul, nom « exemple.org ») couvre les 4 noms. Redirections en UNE étape vers l'adresse officielle.
 # Puis : sudo nginx -t && sudo systemctl reload nginx
+
+# Zones de limitation (contexte http : ce fichier est inclus dans http{}).
+limit_req_zone $binary_remote_addr zone=ilsontvote_login:10m rate=5r/s;
+limit_conn_zone $binary_remote_addr zone=ilsontvote_conn:10m;
 
 # --- Site (adresse officielle, HTTPS) ---
 server {
     listen 443 ssl;
-    server_name www.ilsontvote.org;
+    server_name www.exemple.org;
 
     # Pas de journal d'accès : les visites sont comptées par le site, sans IP. Les erreurs restent journalisées.
     access_log off;
@@ -17,6 +22,40 @@ server {
     gzip_proxied any;
     gzip_comp_level 5;
     gzip_types text/css text/csv application/json application/javascript image/svg+xml;
+
+    # En-têtes de sécurité (audit). CSP en mode rapport d'abord : les pages ont des scripts et styles en ligne à inventorier avant de bloquer.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Permissions-Policy "geolocation=(), camera=(), microphone=()" always;
+    add_header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+
+    # MCP : corps limité (un message JSON-RPC est minuscule). Le débit par IP est limité par le site (60 requêtes/minute, réglable dans /Admin/Mcp).
+    location = /mcp {
+        client_max_body_size 64k;
+        limit_conn ilsontvote_conn 20;
+        proxy_pass http://127.0.0.1:5295;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;   # flux SSE
+        proxy_read_timeout 300s;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
+    # Connexion : 5 essais/s par IP au plus (rafale 10) en plus du verrouillage Identity.
+    location = /Identity/Account/Login {
+        limit_req zone=ilsontvote_login burst=10 nodelay;
+        proxy_pass http://127.0.0.1:5295;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+    }
 
     location = /Admin/Imports {
         client_max_body_size 30m;   # téléversement des fichiers d'import
@@ -35,8 +74,8 @@ server {
         proxy_read_timeout 60s;
     }
 
-    ssl_certificate /etc/letsencrypt/live/ilsontvote.org/fullchain.pem; # managed by Certbot
-    ssl_certificate_key /etc/letsencrypt/live/ilsontvote.org/privkey.pem; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/exemple.org/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/exemple.org/privkey.pem; # managed by Certbot
     include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
 }
@@ -44,11 +83,11 @@ server {
 # --- Autres noms en HTTPS -> adresse officielle (301 directe) ---
 server {
     listen 443 ssl;
-    server_name ilsontvote.org ilsontvote.com www.ilsontvote.com;
-    return 301 https://www.ilsontvote.org$request_uri;
+    server_name exemple.org exemple.com www.exemple.com;
+    return 301 https://www.exemple.org$request_uri;
 
-    ssl_certificate /etc/letsencrypt/live/ilsontvote.org/fullchain.pem; # managed by Certbot
-    ssl_certificate_key /etc/letsencrypt/live/ilsontvote.org/privkey.pem; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/exemple.org/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/exemple.org/privkey.pem; # managed by Certbot
     include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
 }
@@ -56,6 +95,6 @@ server {
 # --- Tous les noms en HTTP -> adresse officielle en HTTPS (301 directe, sans passer par un nom intermédiaire) ---
 server {
     listen 80;
-    server_name ilsontvote.org www.ilsontvote.org ilsontvote.com www.ilsontvote.com;
-    return 301 https://www.ilsontvote.org$request_uri;
+    server_name exemple.org www.exemple.org exemple.com www.exemple.com;
+    return 301 https://www.exemple.org$request_uri;
 }

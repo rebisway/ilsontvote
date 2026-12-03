@@ -225,6 +225,15 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseRouting();
 app.UseAuthentication();
 app.UseRateLimiter();
+// MCP : une requête portant un en-tête Origin d'un autre site est refusée (protection DNS rebinding / appels depuis une page tierce, recommandée par la spec MCP).
+// Les clients MCP (serveurs, applications) n'envoient pas Origin ; seule l'origine du site lui-même est admise.
+app.UseWhen(c => c.Request.Path.StartsWithSegments(McpServeur.Chemin), mcp => mcp.Use(suite => ctx =>
+{
+    var origine = ctx.Request.Headers.Origin.ToString();
+    if (origine.Length > 0 && !(Uri.TryCreate(origine, UriKind.Absolute, out var u) && string.Equals(u.Authority, ctx.Request.Host.Value, StringComparison.OrdinalIgnoreCase)))
+    { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; }
+    return suite(ctx);
+}));
 // Après le limiteur de débit : les messages MCP mal formés sont refusés avant la bibliothèque (et comptent dans la limite).
 app.UseWhen(c => c.Request.Path.StartsWithSegments(McpServeur.Chemin), mcp => mcp.Use(suite => ctx => ControleMessages.Middleware(ctx, suite)));
 app.UseAuthorization();
