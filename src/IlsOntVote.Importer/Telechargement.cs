@@ -171,8 +171,25 @@ public static class Telechargement
         if (Directory.Exists(dossier)) Directory.Delete(dossier, recursive: true);
         Directory.CreateDirectory(dossier);
         var zip = Path.Combine(dossier, "source.zip");
-        await TelechargerFichierAsync(url, zip);
-        ZipFile.ExtractToDirectory(zip, dossier);
+        // Un serveur surchargé ou en maintenance peut répondre 200 avec une page d'erreur ou un fichier tronqué (« End of Central Directory
+        // record could not be found ») : le zip est alors refusé à l'extraction. On le retélécharge quelques fois avant d'échouer.
+        for (var essai = 1; ; essai++)
+        {
+            await TelechargerFichierAsync(url, zip);
+            try { ZipFile.ExtractToDirectory(zip, dossier, overwriteFiles: true); break; }
+            catch (InvalidDataException) when (essai < 3)
+            {
+                Console.Error.WriteLine($"  archive illisible (téléchargement incomplet ou page d'erreur, {new FileInfo(zip).Length} octets), nouvel essai {essai + 1}/3.");
+                File.Delete(zip);
+                await Task.Delay(TimeSpan.FromSeconds(30 * essai));
+            }
+            catch (InvalidDataException)
+            {
+                var taille = new FileInfo(zip).Length;
+                File.Delete(zip);
+                throw new InvalidOperationException($"Archive illisible après 3 essais ({taille} octets) : {url}. La source est probablement indisponible ; aucune donnée n'est modifiée, à réessayer plus tard.");
+            }
+        }
         File.Delete(zip);
         return dossier;
     }

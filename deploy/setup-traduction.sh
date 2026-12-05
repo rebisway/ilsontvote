@@ -33,7 +33,8 @@ python3 -c "import ensurepip" >/dev/null 2>&1 || apt-get install -y python3-venv
 
 mkdir -p "$MODELE" "$MODELE_EN_FR" "$MODELE_IT_EN" "$MODELE_IT_FR"
 # Environnement incomplet d'un essai précédent (sans pip) : on le refait.
-[ -x "$DIR/venv/bin/pip" ] || rm -rf "$DIR/venv"
+# (le lanceur pip peut exister alors que son module a disparu après une mise à jour d'Ubuntu : on teste le module lui-même)
+"$DIR/venv/bin/python" -m pip --version >/dev/null 2>&1 || rm -rf "$DIR/venv"
 [ -x "$DIR/venv/bin/python" ] || python3 -m venv "$DIR/venv"
 "$DIR/venv/bin/pip" install --quiet --upgrade pip
 "$DIR/venv/bin/pip" install --quiet ctranslate2 sentencepiece
